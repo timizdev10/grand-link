@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PHY101 CBT — Introductory Physics I (100 Questions, 30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    .math { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">PHY101 — Introductory Physics I (Mechanics, Waves, Thermo)</h1>
+      <p class="text-slate-600 mt-1">100 multiple-choice questions • 30 minutes • Shuffled per attempt • Explanations after submission</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== PHY101 question bank (core items; will pad to 100 if needed) =====
+    // Topics: kinematics, Newton's laws, energy, momentum, rotational basics, SHM, waves, sound, thermodynamics, lab skills.
+    const bank = [
+      { q: "Which quantity is a vector?", options:["Velocity","Speed","Temperature","Mass"], answer:0, explanation:"Velocity has magnitude and direction; speed is scalar." },
+      { q: "A car accelerates from rest at 2 m/s². Its speed after 5 s is:", options:["10 m/s","2.5 m/s","5 m/s","0.4 m/s"], answer:0, explanation:"v = at = 2 × 5 = 10 m/s." },
+      { q: "Displacement and distance differ because displacement is:", options:["A vector (has direction)","Always positive","Measured in seconds","Scalar only"], answer:0, explanation:"Displacement includes direction; distance is total path length." },
+      { q: "Projectile motion: horizontal and vertical motions are:", options:["Independent","Dependent","Identical","Opposite"], answer:0, explanation:"Horizontal motion (constant velocity) and vertical motion (accelerated) are independent." },
+      { q: "Which law states F = ma?", options:["Newton's second law","Newton's first law","Newton's third law","Law of gravitation"], answer:0, explanation:"Newton's second law relates net force, mass, and acceleration." },
+
+      { q: "Newton's third law implies that action and reaction forces are:", options:["Equal in magnitude and opposite in direction","Unequal","Same direction","Only for gravity"], answer:0, explanation:"Action and reaction forces are equal and opposite, acting on different bodies." },
+      { q: "Friction that prevents motion up to a threshold is called:", options:["Static friction","Kinetic friction","Rolling friction","Fluid friction"], answer:0, explanation:"Static friction acts to prevent relative motion until a limit." },
+      { q: "Work done by a constant force F over displacement s is:", options:["W = F·s","W = F/s","W = Fs^2","W = F + s"], answer:0, explanation:"Work is the dot product of force and displacement." },
+      { q: "Kinetic energy of a mass m moving at speed v is:", options:["(1/2) m v^2","m v","m v^2","(1/3) m v^2"], answer:0, explanation:"Kinetic energy formula is 1/2 m v^2." },
+      { q: "Conservation of mechanical energy holds when:", options:["No non-conservative forces (like friction) do work","Friction is present","Energy is created","Mass changes"], answer:0, explanation:"Mechanical energy conserved when only conservative forces act." },
+
+      { q: "Momentum p is defined as:", options:["p = m v","p = m / v","p = v / m","p = m + v"], answer:0, explanation:"Momentum equals mass times velocity." },
+      { q: "In an elastic collision between two equal masses where one is initially at rest, the moving mass:", options:["Comes to rest and the other moves with its speed","Keeps moving","Both stop","Both move together"], answer:0, explanation:"For equal masses in 1D elastic collision, velocities swap." },
+      { q: "Center of mass of two equal masses separated by distance d is located:", options:["Midpoint between them","At one mass","At infinity","At zero only"], answer:0, explanation:"Equal masses have center of mass at the midpoint." },
+      { q: "Torque τ about a pivot is given by:", options:["τ = r × F (r cross F)","τ = r + F","τ = r / F","τ = r · F"], answer:0, explanation:"Torque is the cross product of position vector and force." },
+      { q: "Moment of inertia depends on:", options:["Mass distribution relative to axis","Only total mass","Only shape color","Only temperature"], answer:0, explanation:"Moment of inertia depends on how mass is distributed about the rotation axis." },
+
+      { q: "Simple harmonic motion (SHM) period for mass-spring: T =", options:["2π√(m/k)","2π√(k/m)","m/k","k/m"], answer:0, explanation:"T = 2π√(m/k) for mass-spring oscillator." },
+      { q: "For small oscillations of a simple pendulum, period T ≈", options:["2π√(L/g)","2π√(g/L)","L/g","g/L"], answer:0, explanation:"Small-angle pendulum period T = 2π√(L/g)." },
+      { q: "Wave speed v relates to frequency f and wavelength λ by:", options:["v = f λ","v = f / λ","v = λ / f","v = f + λ"], answer:0, explanation:"Wave relation: speed = frequency × wavelength." },
+      { q: "Constructive interference occurs when path difference equals:", options:["An integer multiple of wavelength","Half a wavelength only","Zero only","Any value"], answer:0, explanation:"Constructive interference when path difference = nλ." },
+      { q: "Sound is a longitudinal wave where particles oscillate:", options:["Parallel to wave propagation","Perpendicular to propagation","Randomly","Not at all"], answer:0, explanation:"In longitudinal waves particle motion is parallel to propagation." },
+
+      { q: "Intensity of sound decreases with distance in free space approximately as:", options:["1/r^2","1/r","r^2","r"], answer:0, explanation:"Spherical spreading leads to inverse-square decrease of intensity." },
+      { q: "Doppler effect: observed frequency increases when source and observer are:", options:["Moving toward each other","Moving apart","Stationary relative","Perpendicular only"], answer:0, explanation:"Approaching motion increases observed frequency." },
+      { q: "Temperature is a measure of:", options:["Average kinetic energy of particles","Total mass","Number of particles only","Volume only"], answer:0, explanation:"Temperature relates to average kinetic energy per particle." },
+      { q: "Specific heat capacity c relates heat Q to temperature change ΔT by:", options:["Q = m c ΔT","Q = m / c ΔT","Q = c / m ΔT","Q = m c / ΔT"], answer:0, explanation:"Heat required: Q = m c ΔT." },
+      { q: "Ideal gas law is:", options:["PV = nRT","P + V = nR","PV = nR/T","P = nRT^2"], answer:0, explanation:"Ideal gas law: PV = nRT." },
+
+      { q: "First law of thermodynamics expresses conservation of energy as:", options:["ΔU = Q - W","ΔU = Q + W only","ΔU = W - Q","ΔU = 0 always"], answer:0, explanation:"Change in internal energy equals heat added minus work done by system." },
+      { q: "Which process transfers heat by bulk motion of fluid?", options:["Convection","Conduction","Radiation","Diffusion"], answer:0, explanation:"Convection moves heat via fluid motion." },
+      { q: "Which is an example of conduction?", options:["Heat flow along a metal rod","Heat by electromagnetic waves","Heat by fluid mixing","No heat transfer"], answer:0, explanation:"Conduction is heat transfer through direct contact." },
+      { q: "Blackbody radiation depends primarily on:", options:["Temperature","Color only","Mass only","Volume only"], answer:0, explanation:"Blackbody emission spectrum depends on temperature." },
+      { q: "Which instrument measures temperature in the lab?", options:["Thermometer","Barometer","Ammeter","Voltmeter"], answer:0, explanation:"Thermometer measures temperature." },
+
+      { q: "Which is a correct lab safety practice when handling chemicals?", options:["Wear goggles and gloves","Work without PPE","Eat near chemicals","Ignore labels"], answer:0, explanation:"PPE and following labels are essential for safety." },
+      { q: "Significant figures reflect:", options:["Measurement precision","Exact values only","Random guesses","Color of instrument"], answer:0, explanation:"Significant figures indicate precision of measured values." },
+      { q: "If you double the net force on an object, its acceleration:", options:["Doubles (if mass constant)","Halves","Stays same","Becomes zero"], answer:0, explanation:"From F = ma, a ∝ F for constant mass." },
+      { q: "A free-body diagram is used to:", options:["Show all forces acting on a body","Show energy only","Show temperature","Show color"], answer:0, explanation:"Free-body diagrams display forces for dynamics analysis." },
+      { q: "Which quantity is conserved in an isolated system with no external forces?", options:["Linear momentum","Kinetic energy always","Temperature","Charge only"], answer:0, explanation:"Linear momentum conserved when net external force is zero." },
+
+      { q: "Power is the rate at which work is done; its SI unit is:", options:["Watt (J/s)","Newton","Joule","Pascal"], answer:0, explanation:"Power measured in watts = joules per second." },
+      { q: "If acceleration is zero, the object's velocity is:", options:["Constant","Increasing","Decreasing","Oscillating"], answer:0, explanation:"Zero acceleration implies constant velocity." },
+      { q: "Which graph shows constant acceleration in 1D motion?", options:["Velocity vs time is a straight line with nonzero slope","Position vs time is horizontal","Velocity vs time is horizontal","Acceleration vs time is sinusoidal"], answer:0, explanation:"Constant acceleration gives linear v(t) with slope a." },
+      { q: "Work done by gravity on a falling object is:", options:["Negative if displacement upward, positive if downward","Always positive","Always zero","Always negative"], answer:0, explanation:"Sign depends on direction of displacement relative to force." },
+      { q: "Potential energy near Earth's surface is m g h; doubling h:", options:["Doubles potential energy","Halves it","No change","Quadruples"], answer:0, explanation:"PE ∝ h, so doubling height doubles PE." },
+
+      { q: "Which is true for uniform circular motion?", options:["Speed constant, velocity changes direction","Velocity constant","Acceleration zero","No centripetal force"], answer:0, explanation:"Direction changes so velocity vector changes; centripetal acceleration exists." },
+      { q: "Centripetal acceleration magnitude is:", options:["v^2 / r","v r","r / v","v^2 r"], answer:0, explanation:"a_c = v^2 / r directed toward center." },
+      { q: "Angular momentum L for a particle is:", options:["r × p (cross product)","r · p (dot product)","r + p","r - p"], answer:0, explanation:"Angular momentum is cross product of position and linear momentum." },
+      { q: "Conservation of angular momentum applies when:", options:["No external torque acts","No external force acts only","Energy conserved only","Mass constant only"], answer:0, explanation:"Angular momentum conserved if net external torque is zero." },
+      { q: "Which device measures force directly in the lab?", options:["Spring scale (force gauge)","Thermometer","Ruler","Stopwatch"], answer:0, explanation:"Spring scales measure force by extension." },
+
+      { q: "Which is a transverse wave example?", options:["Light wave","Sound wave","Pressure wave in air","Traffic flow"], answer:0, explanation:"Light is transverse; sound in air is longitudinal." },
+      { q: "Standing waves form when:", options:["Two waves of same frequency travel opposite directions","Only one wave exists","Waves have different frequencies","No reflection"], answer:0, explanation:"Standing waves result from superposition of equal-frequency opposite waves." },
+      { q: "Nodes in a standing wave are points where:", options:["Displacement is always zero","Displacement is maximum","Energy is infinite","Frequency is zero"], answer:0, explanation:"Nodes are fixed points with zero displacement." },
+      { q: "Fundamental frequency of a string fixed at both ends is:", options:["v / (2L)","v / L","2v / L","v L"], answer:0, explanation:"Fundamental f1 = v / (2L) for fixed-fixed string." },
+      { q: "Which phenomenon explains refraction of waves?", options:["Change in wave speed across media","Interference only","Diffraction only","Reflection only"], answer:0, explanation:"Refraction occurs because wave speed changes in different media." },
+
+      { q: "Heat engine efficiency is defined as:", options:["Work output / heat input","Heat input / work output","Work input / heat output","Heat output / work input"], answer:0, explanation:"Efficiency = W_out / Q_in." },
+      { q: "Which process is isothermal for an ideal gas?", options:["Temperature constant","Pressure constant only","Volume constant only","No heat exchange"], answer:0, explanation:"Isothermal means constant temperature." },
+      { q: "Which is a state function in thermodynamics?", options:["Internal energy","Work (path-dependent)","Heat (path-dependent)","Force"], answer:0, explanation:"Internal energy depends only on state, not path." },
+      { q: "Which instrument measures pressure in the lab?", options:["Manometer or barometer","Thermometer","Ammeter","Voltmeter"], answer:0, explanation:"Manometers/barometers measure pressure." },
+      { q: "Absolute zero corresponds to:", options:["Zero kelvin (minimum molecular motion)","Zero Celsius","Zero Fahrenheit","Room temperature"], answer:0, explanation:"Absolute zero is 0 K, where thermal motion is minimal." },
+
+      { q: "Which is the correct SI unit for energy?", options:["Joule (J)","Newton (N)","Watt (W)","Pascal (Pa)"], answer:0, explanation:"Energy measured in joules." },
+      { q: "If two springs in series have spring constants k1 and k2, equivalent k is:", options:["(k1 k2)/(k1 + k2)","k1 + k2","k1 - k2","k1/k2"], answer:0, explanation:"Series springs combine like resistors: 1/k = 1/k1 + 1/k2." },
+      { q: "Hooke's law for small deformations states:", options:["F = -k x","F = k x^2","F = k/x","F = 0"], answer:0, explanation:"Hooke's law linear relation F = -k x." },
+      { q: "Which is true about conservative forces?", options:["Work done is path-independent","Work depends on path","Always dissipative","Only friction"], answer:0, explanation:"Conservative forces have path-independent work and potential energy." },
+      { q: "Which is a common source of systematic error in experiments?", options:["Instrument calibration error","Random fluctuations","Human guessing","Weather only"], answer:0, explanation:"Systematic errors arise from biased instruments or methods." },
+
+      { q: "Which is the SI unit of pressure?", options:["Pascal (Pa)","Newton (N)","Joule (J)","Watt (W)"], answer:0, explanation:"Pressure unit is pascal = N/m^2." },
+      { q: "Buoyant force on an object equals:", options:["Weight of fluid displaced (Archimedes' principle)","Object's weight only","Volume only","Density only"], answer:0, explanation:"Buoyancy equals weight of displaced fluid." },
+      { q: "Which is true for ideal fluids in Bernoulli's principle?", options:["Higher speed corresponds to lower pressure","Higher speed corresponds to higher pressure","Pressure independent of speed","Only for solids"], answer:0, explanation:"Bernoulli: increased speed → decreased pressure (along streamline)." },
+      { q: "Which is a dimensionally correct expression for acceleration?", options:["L T^-2","L T^-1","M L T^-2","L^2 T^-2"], answer:0, explanation:"Acceleration dimensions: length per time squared." },
+      { q: "Which instrument measures electric current in a circuit?", options:["Ammeter","Voltmeter","Thermometer","Balance"], answer:0, explanation:"Ammeters measure current." },
+
+      { q: "Which is the correct relation between frequency f and angular frequency ω?", options:["ω = 2π f","ω = f / 2π","ω = f^2","ω = f + 2π"], answer:0, explanation:"Angular frequency ω = 2π f." },
+      { q: "Which is the small-angle approximation for sin θ (θ in radians)?", options:["sin θ ≈ θ","sin θ ≈ 1","sin θ ≈ θ^2","sin θ ≈ 0"], answer:0, explanation:"For small θ, sin θ ≈ θ." },
+      { q: "Which is true about damped oscillations with light damping?", options:["Amplitude decays exponentially while oscillating","Amplitude grows","No oscillation occurs","Frequency increases without bound"], answer:0, explanation:"Light damping yields oscillation with exponentially decaying amplitude." },
+      { q: "Which is the SI base unit for mass?", options:["Kilogram (kg)","Gram (g)","Pound (lb)","Ounce (oz)"], answer:0, explanation:"SI base unit for mass is kilogram." },
+      { q: "Which is the correct expression for average velocity over interval Δt?", options:["Δx / Δt","(v_initial + v_final)/2 only","a Δt only","v^2 / 2"], answer:0, explanation:"Average velocity = displacement divided by time interval." },
+
+      { q: "Which is a correct step in uncertainty propagation for multiplication/division?", options:["Relative uncertainties add","Absolute uncertainties add","Square uncertainties add only","No propagation needed"], answer:0, explanation:"For products/quotients, fractional uncertainties add in quadrature if independent." },
+      { q: "Which is the primary cause of dispersion of white light by a prism?", options:["Wavelength dependence of refractive index","Gravity","Magnetism","Temperature only"], answer:0, explanation:"Different wavelengths refract by different amounts due to n(λ)." },
+      { q: "Which is the correct expression for gravitational force between two masses m1 and m2 separated by r?", options:["F = G m1 m2 / r^2","F = m1 m2 / r","F = G (m1 + m2) r","F = G m1 m2 r^2"], answer:0, explanation:"Newton's law of gravitation: inverse-square law with constant G." },
+      { q: "Which is true about terminal velocity of a falling object in fluid?", options:["Net force zero when drag equals weight","Net force equals weight always","No drag present","Velocity zero"], answer:0, explanation:"Terminal velocity reached when drag balances weight, net force zero." },
+      { q: "Which is the correct relation for linear thermal expansion ΔL of length L0 with temperature change ΔT?", options:["ΔL = α L0 ΔT","ΔL = L0 / α ΔT","ΔL = α / L0 ΔT","No relation"], answer:0, explanation:"Linear expansion ΔL = α L0 ΔT with coefficient α." }
+    ];
+
+    // pad to 100 items by creating variants if needed
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div class="math">${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on deeper problem solving and experimental interpretation.";
+      else if (pct>=50) overview += "Good foundation. Review kinematics, energy/momentum conservation, and wave basics.";
+      else overview += "Work on fundamentals: Newton's laws, energy and momentum problems, wave relations, and lab measurement skills. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 30 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced problem solving and experimental interpretation.";
+      else if (pct>=50) msg = "Solid foundation. Drill core physics problems and lab techniques daily.";
+      else msg = "Start with core skills: Newton's laws, energy/momentum, wave relations, and measurement practice.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

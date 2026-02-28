@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PPHY102 CBT — Second Semester Physics (100 Questions, 30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    pre.math { white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">PPHY102 CBT — Second Semester Physics</h1>
+      <p class="text-slate-600 mt-1">Topics: Thermodynamics, waves & oscillations, sound, optics, basic electricity, modern physics intro, lab skills • 100 MCQs • 30 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== PPHY102 question bank (core items; will pad to 100 if needed) =====
+    const bank = [
+      { q: "Which temperature scale has its zero at absolute zero?", options:["Celsius","Fahrenheit","Kelvin","Rankine"], answer:2, explanation:"Kelvin scale starts at absolute zero (0 K)." },
+      { q: "Ideal gas law is expressed as:", options:["PV = nRT","P + V = nR","PV = kT^2","P = nRT^2"], answer:0, explanation:"Ideal gas law: PV = nRT." },
+      { q: "Specific heat capacity is defined as:", options:["Heat per unit mass per degree temperature change","Heat per mole only","Energy per volume","Work per time"], answer:0, explanation:"Specific heat = heat required per unit mass per unit temperature change." },
+      { q: "Which mode of heat transfer requires a medium flow (bulk movement)?", options:["Conduction","Convection","Radiation","Diffusion"], answer:1, explanation:"Convection transfers heat via bulk fluid motion." },
+      { q: "Thermal expansion of solids is usually:", options:["Linear with temperature change","Exponential","Independent of temperature","Negative always"], answer:0, explanation:"For small ΔT, linear expansion ΔL = α L ΔT." },
+      { q: "First law of thermodynamics is a statement of:", options:["Conservation of energy","Conservation of momentum","Entropy increase","Mass conservation"], answer:0, explanation:"First law: ΔU = Q − W (energy conservation)." },
+      { q: "Which quantity measures disorder in a system?", options:["Enthalpy","Entropy","Internal energy","Pressure"], answer:1, explanation:"Entropy quantifies disorder or number of microstates." },
+      { q: "A thermally insulated system exchanges no heat; this is called:", options:["Isothermal","Adiabatic","Isobaric","Isochoric"], answer:1, explanation:"Adiabatic processes have Q = 0." },
+      { q: "Simple harmonic motion (SHM) has acceleration proportional to:", options:["Displacement and opposite in sign","Velocity","Time","Square of displacement"], answer:0, explanation:"In SHM, a = −ω² x (proportional and opposite to displacement)." },
+      { q: "For a mass-spring system, angular frequency ω is:", options:["√(k/m)","k/m","m/k","k·m"], answer:0, explanation:"ω = √(k/m) for simple harmonic oscillator." },
+
+      { q: "Period T of a simple pendulum (small angles) is:", options:["2π√(L/g)","2π√(g/L)","L/g","g/L"], answer:0, explanation:"T = 2π √(L/g) for small oscillations." },
+      { q: "Wave speed v relates to frequency f and wavelength λ by:", options:["v = fλ","v = f/λ","v = λ/f","v = f + λ"], answer:0, explanation:"Fundamental wave relation: v = f λ." },
+      { q: "Which phenomenon produces standing waves?", options:["Superposition of two waves traveling in opposite directions","Single traveling wave only","Refraction","Diffraction"], answer:0, explanation:"Standing waves form by interference of opposite traveling waves." },
+      { q: "Resonance occurs when driving frequency equals:", options:["Natural frequency of the system","Zero","Twice the natural frequency","Any frequency"], answer:0, explanation:"Resonance when driving frequency matches natural frequency, causing large amplitude." },
+      { q: "Speed of sound in air depends primarily on:", options:["Temperature","Pressure only","Humidity only","Color of air"], answer:0, explanation:"Sound speed in ideal gas ~ √(γRT/M), depends mainly on temperature." },
+      { q: "Doppler effect describes change in observed frequency due to:", options:["Relative motion between source and observer","Change in amplitude","Change in wavelength only","Change in medium"], answer:0, explanation:"Relative motion causes observed frequency shift." },
+      { q: "Intensity level in decibels uses which reference?", options:["10^-12 W/m^2","1 W/m^2","10^12 W/m^2","0 W/m^2"], answer:0, explanation:"Sound intensity reference commonly 10^-12 W/m^2." },
+      { q: "Young's double-slit experiment demonstrates:", options:["Interference of light","Photoelectric effect","Blackbody radiation","Refraction"], answer:0, explanation:"Double-slit shows interference and wave nature of light." },
+      { q: "Lens formula relating object distance u, image distance v, and focal length f is:", options:["1/f = 1/u + 1/v","f = u + v","uv = f","u + v = f"], answer:0, explanation:"Thin lens equation: 1/f = 1/u + 1/v." },
+      { q: "A concave mirror forms a real image when object is placed:", options:["Beyond focal point","At focal point","Between focal point and mirror","At infinity only"], answer:0, explanation:"Concave mirror produces real inverted image when object beyond focal length." },
+
+      { q: "Refraction is governed by Snell's law: n1 sinθ1 = n2 sinθ2. n represents:", options:["Refractive index","Frequency","Wavelength","Amplitude"], answer:0, explanation:"n is refractive index of medium." },
+      { q: "Total internal reflection occurs when light travels from medium with higher n to lower n and:", options:["Angle of incidence > critical angle","Angle < critical angle","Always occurs","Never occurs"], answer:0, explanation:"TIR when incidence angle exceeds critical angle for n1>n2." },
+      { q: "Which optical instrument uses two converging lenses to magnify distant objects?", options:["Telescope","Microscope","Prism","Diffraction grating"], answer:0, explanation:"Refracting telescope uses objective and eyepiece lenses." },
+      { q: "Which effect demonstrates particle nature of light?", options:["Photoelectric effect","Interference","Diffraction","Polarization"], answer:0, explanation:"Photoelectric effect supports photon concept (particle nature)." },
+      { q: "Photon energy E relates to frequency f by:", options:["E = hf","E = kT","E = mc^2","E = 1/2 mv^2"], answer:0, explanation:"Photon energy E = h f (Planck's relation)." },
+      { q: "Ohm's law states V = IR. For a resistor, V is:", options:["Voltage across resistor","Current through resistor","Resistance only","Power"], answer:0, explanation:"V is potential difference across resistor." },
+      { q: "Resistors in series have equivalent resistance:", options:["R_eq = R1 + R2 + ...","1/R_eq = 1/R1 + 1/R2","R_eq = R1·R2","R_eq = (R1+R2)/2"], answer:0, explanation:"Series resistances add directly." },
+      { q: "Resistors in parallel have equivalent resistance:", options:["1/R_eq = 1/R1 + 1/R2 + ...","R_eq = R1 + R2","R_eq = R1·R2","R_eq = R1 - R2"], answer:0, explanation:"Parallel resistances combine via reciprocal sum." },
+      { q: "Kirchhoff's current law (KCL) states:", options:["Sum of currents into a node equals sum out","Sum of voltages around loop is zero","Power is conserved","Charge is not conserved"], answer:0, explanation:"KCL: currents entering node sum to zero (conservation of charge)." },
+
+      { q: "Kirchhoff's voltage law (KVL) states:", options:["Sum of potential differences around closed loop is zero","Sum of currents at node is zero","Energy is not conserved","Resistance is constant"], answer:0, explanation:"KVL: algebraic sum of voltages around closed loop equals zero." },
+      { q: "Capacitance C is defined as:", options:["Q/V","V/Q","I/V","Energy/charge"], answer:0, explanation:"C = Q/V (charge per unit potential difference)." },
+      { q: "Unit of electric field E is:", options:["N/C or V/m","Ohm","Ampere","Tesla"], answer:0, explanation:"Electric field measured in N/C or V/m." },
+      { q: "Coulomb's law gives force between charges proportional to:", options:["Product of charges and inverse square of distance","Sum of charges","Difference of charges","Square of distance"], answer:0, explanation:"F ∝ q1 q2 / r^2." },
+      { q: "Which is a vector quantity?", options:["Electric field","Electric potential","Temperature","Mass"], answer:0, explanation:"Electric field has magnitude and direction (vector)." },
+      { q: "Photoelectric effect shows that increasing light intensity (at fixed frequency) increases:", options:["Number of emitted electrons","Energy per electron","Threshold frequency","Work function"], answer:0, explanation:"Intensity increases number of photons, hence number of emitted electrons (if above threshold)." },
+      { q: "Threshold frequency in photoelectric effect is the minimum frequency needed to:", options:["Eject electrons from metal","Heat the metal","Change color","Create interference"], answer:0, explanation:"Below threshold frequency no electrons are emitted regardless of intensity." },
+      { q: "Which is a typical lab skill: reading a vernier caliper measures to about:", options:["0.01 cm (0.1 mm)","1 m","10 m","100 m"], answer:0, explanation:"Vernier calipers commonly read to 0.01 cm (0.1 mm)." },
+      { q: "Significant figures reflect:", options:["Measurement precision and uncertainty","Exact values only","Random guesses","Only averages"], answer:0, explanation:"Sig figs indicate precision and uncertainty in measurements." },
+      { q: "Random error in repeated measurements is reduced by:", options:["Averaging multiple readings","Changing apparatus","Ignoring data","Using single reading"], answer:0, explanation:"Averaging reduces random errors (statistical fluctuations)." },
+
+      { q: "Systematic error is best described as:", options:["Consistent bias in measurements","Random scatter","Reduced by averaging","Always zero"], answer:0, explanation:"Systematic error causes consistent offset (bias) in measurements." },
+      { q: "Which instrument measures current directly?", options:["Ammeter","Voltmeter","Ohmmeter","Thermometer"], answer:0, explanation:"Ammeter measures electric current; connected in series." },
+      { q: "Which instrument measures potential difference?", options:["Voltmeter","Ammeter","Galvanometer only","Balance"], answer:0, explanation:"Voltmeter measures voltage; connected in parallel." },
+      { q: "In a series RLC circuit at resonance, the impedance is:", options:["Minimum and equal to R","Maximum","Infinite","Zero always"], answer:0, explanation:"At resonance, inductive and capacitive reactances cancel; impedance = R (minimum)." },
+      { q: "Which wave phenomenon explains diffraction patterns around obstacles?", options:["Wave interference and diffraction","Photoelectric effect","Ohm's law","Thermal conduction"], answer:0, explanation:"Diffraction arises from wave nature and interference." },
+      { q: "Single-slit diffraction central maximum width is inversely proportional to:", options:["Slit width","Wavelength only","Distance only","Amplitude"], answer:0, explanation:"Central maximum width ∝ λ / slit width; narrower slit → wider pattern." },
+      { q: "Which is true for transverse waves?", options:["Particle displacement is perpendicular to wave propagation","Particle displacement parallel to propagation","No displacement","Only in fluids"], answer:0, explanation:"Transverse waves have perpendicular displacement (e.g., waves on string)." },
+      { q: "Longitudinal waves have particle motion:", options:["Parallel to wave propagation","Perpendicular to propagation","Circular","No motion"], answer:0, explanation:"In longitudinal waves (sound), particles oscillate parallel to propagation." },
+      { q: "Sound intensity decreases by 6 dB approximately when intensity is reduced by a factor of:", options:["4","2","10","100"], answer:0, explanation:"A 6 dB drop ≈ factor of 4 in intensity (10 log10(1/4) ≈ -6 dB)." },
+      { q: "Which is a property of light in vacuum?", options:["Speed c ≈ 3×10^8 m/s","Depends on source speed","Depends on observer speed","Zero"], answer:0, explanation:"Light speed in vacuum is constant c ≈ 3×10^8 m/s." },
+
+      { q: "Lens power P (in diopters) is defined as:", options:["1/f (in meters)","f (in meters)","f^2","f/2"], answer:0, explanation:"Power P = 1/f (f in meters), unit diopter (m^-1)." },
+      { q: "A virtual image produced by a lens is:", options:["Upright and cannot be projected on a screen","Always inverted","Always real","Always magnified"], answer:0, explanation:"Virtual images are upright and formed where rays appear to diverge; cannot be projected." },
+      { q: "Which is true for electric potential inside a conductor in electrostatic equilibrium?", options:["Potential is constant throughout conductor","Potential varies linearly","Potential is zero only at center","Potential is undefined"], answer:0, explanation:"In electrostatic equilibrium, electric field inside conductor is zero, so potential is constant." },
+      { q: "Gauss's law relates electric flux through closed surface to:", options:["Enclosed charge / ε0","Surface area only","Potential only","Current"], answer:0, explanation:"Gauss's law: Φ = Q_enclosed / ε0." },
+      { q: "Magnetic field lines around a straight current-carrying wire are:", options:["Concentric circles around wire","Radial lines outward","Straight lines","Ellipses"], answer:0, explanation:"Magnetic field forms concentric circles per right-hand rule." },
+      { q: "Lorentz force on a charge q moving with velocity v in magnetic field B is:", options:["q(v × B)","qE only","qB only","q(v · B)"], answer:0, explanation:"Magnetic force F = q (v × B) (vector cross product)." },
+      { q: "Which is unit of magnetic field (SI)?", options:["Tesla (T)","Newton","Volt","Ohm"], answer:0, explanation:"Magnetic field measured in tesla (T)." },
+      { q: "Which experiment measured electron charge-to-mass ratio (e/m)?", options:["Thomson's experiment","Millikan oil drop","Young's double slit","Rutherford scattering"], answer:0, explanation:"J.J. Thomson measured e/m using cathode rays in electric and magnetic fields." },
+      { q: "Millikan oil drop experiment measured:", options:["Electron charge","Electron mass only","Proton charge","Speed of light"], answer:0, explanation:"Millikan measured elementary charge e." },
+      { q: "Rutherford scattering demonstrated that atoms have:", options:["Small dense nucleus","Uniform positive charge","No nucleus","Only electrons"], answer:0, explanation:"Rutherford showed concentrated positive nucleus with electrons around it." },
+
+      { q: "Photoelectric effect led to which constant being fundamental in quantum theory?", options:["Planck's constant h","Gravitational constant G","Boltzmann constant k","Avogadro's number"], answer:0, explanation:"Planck's constant h appears in E = hf and quantization." },
+      { q: "De Broglie wavelength λ for a particle with momentum p is:", options:["λ = h/p","λ = p/h","λ = hp","λ = h^2/p"], answer:0, explanation:"De Broglie relation λ = h / p." },
+      { q: "Which is a typical modern physics topic introduced at this level?", options:["Photoelectric effect and atomic models","General relativity","Quantum field theory","String theory"], answer:0, explanation:"Intro modern physics covers photoelectric effect and simple atomic models." },
+      { q: "Which is true about blackbody radiation historically?", options:["Led to quantum hypothesis (Planck)","Explained by classical physics","Irrelevant to quantum theory","Only chemistry topic"], answer:0, explanation:"Blackbody problem led Planck to propose quantized energy levels." },
+      { q: "Which is unit of heat capacity (specific) in SI?", options:["J/(kg·K)","J/K","W","N"], answer:0, explanation:"Specific heat capacity units: J/(kg·K)." },
+      { q: "Latent heat refers to energy required for:", options:["Phase change at constant temperature","Raising temperature","Changing pressure only","Changing volume only"], answer:0, explanation:"Latent heat is energy for phase change without temperature change." },
+      { q: "Which law describes heat conduction through a material?", options:["Fourier's law","Ohm's law","Newton's law of cooling only","Hooke's law"], answer:0, explanation:"Fourier's law: heat flux ∝ temperature gradient." },
+      { q: "Newton's law of cooling approximates heat loss proportional to:", options:["Temperature difference between object and environment","Absolute temperature only","Mass only","Volume only"], answer:0, explanation:"Rate ∝ (T_object − T_env) for small differences." },
+      { q: "Which is a common lab safety rule when using heating equipment?", options:["Use heat-resistant gloves and eye protection","Wear sandals","Leave apparatus unattended","Use bare hands"], answer:0, explanation:"Use PPE and never leave heating apparatus unattended." },
+      { q: "Which is a correct unit conversion: 1 atm equals approximately:", options:["1.01 × 10^5 Pa","1 Pa","1 N","1 J"], answer:0, explanation:"1 atm ≈ 1.013×10^5 pascals." },
+
+      { q: "Which is a typical experiment to measure speed of sound in air?", options:["Resonance tube or tuning fork method","Photoelectric cell","Ohm's law circuit","Young's modulus test"], answer:0, explanation:"Resonance tube/tuning fork methods measure sound speed." },
+      { q: "In a closed pipe of length L, fundamental frequency for air column is approximately:", options:["v / 4L (for one end closed)","v / 2L","v / L","v / 8L"], answer:0, explanation:"Closed pipe fundamental f1 = v / 4L (one end closed, odd harmonics)." },
+      { q: "For an open-open pipe, fundamental frequency is:", options:["v / 2L","v / 4L","v / L","v / 8L"], answer:0, explanation:"Open-open pipe fundamental f1 = v / 2L." },
+      { q: "Which is true about intensity and amplitude of a wave?", options:["Intensity ∝ amplitude^2","Intensity ∝ amplitude","Intensity independent of amplitude","Intensity ∝ 1/amplitude"], answer:0, explanation:"Intensity proportional to square of amplitude." },
+      { q: "Which optical phenomenon requires coherent light sources for clear fringes?", options:["Interference (e.g., Young's double slit)","Geometrical reflection","Refraction only","Absorption"], answer:0, explanation:"Interference needs coherence for stable fringes." },
+      { q: "Which is a common lab measurement of refractive index using a prism or critical angle?", options:["Refractometer or critical angle method","Ohmmeter","Spectrometer only","Balance"], answer:0, explanation:"Refractometer or critical angle methods measure n." },
+      { q: "Which is true for electric potential energy of two like charges brought closer?", options:["Potential energy increases (repulsion)","Decreases","Remains same","Becomes zero"], answer:0, explanation:"Work must be done against repulsive force; potential energy increases." },
+      { q: "Which is unit of electric potential (voltage)?", options:["Volt (V)","Ampere (A)","Ohm (Ω)","Coulomb (C)"], answer:0, explanation:"Voltage measured in volts (J/C)." },
+      { q: "Which is correct relation for power dissipated in resistor?", options:["P = I^2 R = V^2 / R = VI","P = V + I","P = R/I","P = V - I"], answer:0, explanation:"Power relations: P = I^2 R = V^2 / R = V I." },
+      { q: "Which is a typical uncertainty propagation rule for multiplication/division?", options:["Relative uncertainties add","Absolute uncertainties add","Uncertainties subtract","No rule"], answer:0, explanation:"For products/quotients, fractional (relative) uncertainties add." },
+
+      { q: "Which is a common method to reduce random error in experiment?", options:["Take more measurements and average","Use single measurement","Ignore outliers always","Change units"], answer:0, explanation:"Averaging many measurements reduces random error." },
+      { q: "Which is a dimensionally consistent expression for energy?", options:["[M L^2 T^-2]","[M L T^-1]","[L T^-1]","[M^2]"], answer:0, explanation:"Energy has dimensions M L^2 T^-2 (e.g., J = kg·m^2/s^2)." },
+      { q: "Which is a correct statement about conservative forces?", options:["Work done is path-independent","Work depends on path","Always dissipative","Only friction"], answer:0, explanation:"Conservative forces (e.g., gravity) have path-independent work." },
+      { q: "Which is an example of non-conservative force?", options:["Friction","Gravity","Electrostatic force","Spring force"], answer:0, explanation:"Friction dissipates energy; work depends on path." },
+      { q: "Which is correct for kinetic energy of a particle?", options:["KE = 1/2 mv^2","KE = mv","KE = mgh","KE = p^2"], answer:0, explanation:"Kinetic energy KE = 1/2 m v^2." },
+      { q: "Momentum p of a particle is defined as:", options:["p = m v","p = 1/2 mv^2","p = F t","p = m / v"], answer:0, explanation:"Momentum p = m v." },
+      { q: "Impulse equals change in:", options:["Momentum","Energy","Power","Force only"], answer:0, explanation:"Impulse J = Δp (change in momentum)." },
+      { q: "Which collision conserves kinetic energy as well as momentum?", options:["Elastic collision","Inelastic collision","Completely inelastic only","No collision"], answer:0, explanation:"Elastic collisions conserve both momentum and kinetic energy." },
+      { q: "Which collision converts some kinetic energy into internal energy?", options:["Inelastic collision","Elastic collision","No collision","Perfectly elastic only"], answer:0, explanation:"Inelastic collisions dissipate kinetic energy into other forms." },
+      { q: "Which is a correct expression for gravitational potential energy near Earth's surface?", options:["U = m g h","U = 1/2 m v^2","U = m c^2","U = k q1 q2 / r"], answer:0, explanation:"Near Earth's surface U = m g h." },
+
+      { q: "Which is a typical lab experiment for optics?", options:["Lens imaging and focal length measurement","Ohm's law only","Pendulum period only","Heat capacity"], answer:0, explanation:"Optics labs include lens imaging and focal length determination." },
+      { q: "Which is a typical lab experiment for electricity?", options:["Ohm's law and series/parallel resistor circuits","Young's double slit only","Thermal expansion only","Pendulum"], answer:0, explanation:"Ohm's law and resistor networks are common electricity labs." },
+      { q: "Which is a typical lab experiment for waves?", options:["Resonance tube or string standing waves","Photoelectric effect only","Millikan only","Rutherford only"], answer:0, explanation:"Resonance tube and string experiments explore wave properties." },
+      { q: "Which is correct about calibration of instruments?", options:["Calibration compares instrument reading to known standard","Calibration is unnecessary","Calibration increases random error","Calibration changes units"], answer:0, explanation:"Calibration ensures instrument accuracy against standards." },
+      { q: "Which is a correct statement about significant figures when multiplying 2.50 × 3.1?", options:["Result should have two significant figures","Result should have three significant figures","Result should have four significant figures","Result should have one significant figure"], answer:0, explanation:"Multiplication: result has same sig figs as factor with fewest (3.1 → 2 sig figs)."},
+      { q: "Which is a correct unit for pressure?", options:["Pascal (Pa) = N/m^2","Joule","Watt","Coulomb"], answer:0, explanation:"Pressure unit is Pascal (N/m^2)."},
+      { q: "Which is a correct relation for work done by constant force F over displacement s at angle θ?", options:["W = F s cosθ","W = F s sinθ","W = F / s","W = F s tanθ"], answer:0, explanation:"Work = component of force along displacement times displacement."},
+      { q: "Which is a correct expression for power as rate of doing work?", options:["P = dW/dt = F·v","P = W × t","P = W / F","P = V / I"], answer:0, explanation:"Power is time derivative of work; for constant force P = F·v."},
+      { q: "Which is a correct statement about equilibrium of rigid bodies?", options:["Sum of forces and sum of torques must be zero","Only sum of forces zero","Only sum of torques zero","No conditions"], answer:0, explanation:"Static equilibrium requires net force and net torque both zero."}
+    ];
+
+    // If bank length is not 100, pad by creating variants (keeps uniqueness in text)
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on deeper problem solving and lab precision.";
+      else if (pct>=50) overview += "Good foundation. Review key formulas and practice numerical problems.";
+      else overview += "Work on fundamentals: thermodynamics basics, wave relations, optics formulas, and circuit analysis. Short, frequent practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 30 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced problem solving and lab precision.";
+      else if (pct>=50) msg = "Solid foundation. Drill core formulas and practice numerical problems daily.";
+      else msg = "Start with core skills: wave relations, lens/mirror formulas, basic circuits, and thermodynamics definitions.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

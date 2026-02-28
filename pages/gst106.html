@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GST106 — English and Culture CBT (100 Questions, 25 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    .passage { font-style:italic; color:#334155; }
+    .math { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">GST106 — English and Culture CBT</h1>
+      <p class="text-slate-600 mt-1">Core topics: grammar & usage, reading comprehension, writing skills, literature & culture, speaking & listening, media literacy, academic integrity • 100 MCQs • 25 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">25:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">25:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== GST106 question bank (core items; will pad to 100 if needed) =====
+    const bank = [
+      // Grammar & usage
+      { q: "Choose the sentence with correct subject-verb agreement.", options:["The list of items is on the table.","The list of items are on the table.","The list of items were on the table.","The list of items be on the table."], answer:0, explanation:"'List' is singular; use 'is'." },
+      { q: "Which word correctly completes the sentence: 'She has _____ her homework.'", options:["finished","finish","finishing","finishes"], answer:0, explanation:"Present perfect requires past participle: 'has finished'." },
+      { q: "Identify the correctly punctuated sentence.", options:["However, he refused to go.","However he refused to go.","However he, refused to go.","However; he refused to go."], answer:0, explanation:"Introductory 'However,' is followed by a comma." },
+      { q: "Which is the correct comparative form of 'good'?", options:["better","gooder","more good","best"], answer:0, explanation:"Comparative of 'good' is 'better'." },
+      { q: "Choose the sentence that uses the passive voice.", options:["The book was written by the student.","The student wrote the book.","The student is writing the book.","The student will write the book."], answer:0, explanation:"Passive: subject receives the action ('was written by')." },
+
+      // Sentence & paragraph coherence
+      { q: "Which transition best connects cause and effect?", options:["Therefore","Meanwhile","However","Similarly"], answer:0, explanation:"'Therefore' signals a result or effect." },
+      { q: "Which sentence best improves cohesion in a paragraph about climate change?", options:["Consequently, many species face habitat loss.","Blue is a nice color.","I like pizza.","Tomorrow is Monday."], answer:0, explanation:"'Consequently' links cause (climate change) to effect (habitat loss)." },
+      { q: "Which option most clearly states a topic sentence for a paragraph on reading habits?", options:["Regular reading improves vocabulary and concentration.","I read sometimes.","Books are heavy.","Reading is boring."], answer:0, explanation:"A topic sentence should state the main idea and scope." },
+
+      // Vocabulary in context
+      { q: "In the sentence 'Her explanation was lucid,' the word 'lucid' most nearly means:", options:["clear","confusing","long","boring"], answer:0, explanation:"'Lucid' means clear and easy to understand." },
+      { q: "Choose the antonym of 'scarce'.", options:["abundant","rare","limited","few"], answer:0, explanation:"'Abundant' is opposite of 'scarce'." },
+
+      // Reading comprehension (short passages)
+      { q: "Read: 'Urban gardens provide fresh produce and green space in crowded cities.' What is the main idea?", options:["Urban gardens supply food and greenery in cities.","Gardens are only for rural areas.","Cities should remove green spaces.","Produce cannot grow in cities."], answer:0, explanation:"Main idea: urban gardens' benefits in cities." },
+      { q: "If an author uses irony, they most likely intend to:", options:["convey a meaning opposite to the literal words","state facts only","list instructions","describe a process"], answer:0, explanation:"Irony often expresses contrast between appearance and reality." },
+
+      // Writing skills & academic integrity
+      { q: "Which practice helps avoid plagiarism when using a source?", options:["Paraphrase with citation","Copy-paste without citation","Change one word only","Use no sources"], answer:0, explanation:"Paraphrasing plus citation credits the original author." },
+      { q: "Which is the correct order for a basic essay?", options:["Introduction, body, conclusion","Conclusion, body, introduction","Body only","References only"], answer:0, explanation:"Standard essay structure begins with an introduction, then body, then conclusion." },
+
+      // Listening & speaking
+      { q: "Which is a good public speaking practice?", options:["Make eye contact and organize points clearly","Read every word from slides","Speak as fast as possible","Ignore audience feedback"], answer:0, explanation:"Eye contact and clear organization engage listeners." },
+      { q: "Active listening includes which behavior?", options:["Asking clarifying questions","Interrupting frequently","Checking phone constantly","Ignoring speaker"], answer:0, explanation:"Clarifying questions show engagement and understanding." },
+
+      // Literature & literary devices
+      { q: "Which device uses 'like' or 'as' to compare two things?", options:["Simile","Metaphor","Alliteration","Personification"], answer:0, explanation:"Similes compare using 'like' or 'as'." },
+      { q: "A narrator who is 'unreliable' means:", options:["the narrator's account may be biased or inaccurate","the narrator speaks loudly","the narrator is absent","the narrator is omniscient"], answer:0, explanation:"Unreliable narrators present questionable or biased perspectives." },
+      { q: "Which theme is common in postcolonial African literature?", options:["Identity and cultural recovery","Only technology","Only weather","Only mathematics"], answer:0, explanation:"Postcolonial works often explore identity, history, and cultural recovery." },
+
+      // Culture & language in Nigeria
+      { q: "Code-switching refers to:", options:["Alternating between languages or registers in conversation","Speaking only one language","Writing only formal essays","Translating books"], answer:0, explanation:"Code-switching mixes languages or styles depending on context." },
+      { q: "Which factor shapes language variety in Nigeria?", options:["Ethnicity, region, education, and social context","Only climate","Only currency","Only food"], answer:0, explanation:"Multiple social and regional factors influence language varieties." },
+      { q: "Which is an example of register shift?", options:["Using formal language in a job interview and informal language with friends","Using the same words in all contexts","Never speaking","Only writing emails"], answer:0, explanation:"Register shifts adapt language to audience and situation." },
+
+      // Media literacy & rhetoric
+      { q: "Which is a red flag for unreliable online information?", options:["No author or sources cited","Clear author and references","Peer-reviewed citation","Official government site"], answer:0, explanation:"Lack of attribution often signals low credibility." },
+      { q: "Which rhetorical appeal targets emotions?", options:["Pathos","Logos","Ethos","Syntax"], answer:0, explanation:"Pathos appeals to audience emotions." },
+      { q: "Which practice reduces spread of misinformation?", options:["Verify claims with reputable sources before sharing","Share immediately without checking","Only rely on forwarded messages","Trust every headline"], answer:0, explanation:"Verification prevents amplifying false information." },
+
+      // Short literary passage comprehension
+      { q: "Passage: 'He walked the familiar path home, each step a memory.' What does 'familiar' suggest here?", options:["Known and often used","Unknown","Dangerous","New"], answer:0, explanation:"'Familiar' means well-known or frequently used." },
+      { q: "If a poem uses enjambment, it means:", options:["A sentence runs over from one line to the next without terminal punctuation","Each line ends with a full stop","There is no rhyme","It is prose"], answer:0, explanation:"Enjambment continues a sentence across line breaks." },
+
+      // Vocabulary & word formation
+      { q: "The suffix '-able' in 'readable' indicates:", options:["capable of being read","more than one read","past tense","a noun"], answer:0, explanation:"'-able' forms adjectives meaning 'capable of'." },
+      { q: "Which word is a synonym of 'concise'?", options:["brief","long","confusing","redundant"], answer:0, explanation:"'Concise' means brief and to the point." },
+
+      // Practical communication (emails, notices)
+      { q: "Choose the best subject line for a formal email requesting an extension:", options:["Request for assignment extension","Hey, need more time","Urgent!!!","Assignment?"], answer:0, explanation:"Clear, formal subject lines help recipients prioritize." },
+      { q: "Which closing is appropriate for a formal email?", options:["Sincerely","Cheers","Later","Yo"], answer:0, explanation:"'Sincerely' is a standard formal closing." },
+
+      // Cultural interpretation & context
+      { q: "When analyzing a cultural text, which question is most useful?", options:["What historical or social context shaped this work?","What is the author's favorite color?","What is the weather today?","What brand of pen was used?"], answer:0, explanation:"Context helps explain themes and choices in cultural texts." },
+      { q: "Which practice helps preserve oral traditions?", options:["Recording and documenting stories with community consent","Ignoring elders","Only using written sources","Deleting recordings"], answer:0, explanation:"Ethical documentation preserves and respects oral heritage." },
+
+      // Listening comprehension scenario
+      { q: "If a speaker repeats a point several times, they most likely want you to:", options:["Notice its importance","Ignore it","Laugh","Change topic"], answer:0, explanation:"Repetition signals emphasis and importance." },
+      { q: "Which note-taking method organizes ideas hierarchically?", options:["Outline method","Random scribbles","No notes","Only drawing"], answer:0, explanation:"Outlines structure main points and subpoints clearly." },
+
+      // Literary terms & analysis
+      { q: "Alliteration is the repetition of:", options:["Initial consonant sounds","Vowel sounds only","Sentence length","Paragraphs"], answer:0, explanation:"Alliteration repeats initial consonant sounds for effect." },
+      { q: "Which is an example of personification?", options:["The wind whispered through the trees.","The rock is heavy.","The table is wooden.","The number is prime."], answer:0, explanation:"Personification gives human traits to non-human things." },
+
+      // Academic reading & research
+      { q: "Which source is best for scholarly research on literature?", options:["Peer-reviewed journals and academic books","Random blog posts","Social media comments","Unverified forums"], answer:0, explanation:"Peer-reviewed sources are vetted and reliable for scholarship." },
+      { q: "Which citation style is commonly used in humanities?", options:["MLA","IEEE","AMA","ACM"], answer:0, explanation:"MLA is widely used in literature and humanities." },
+
+      // Short-answer style MCQ (interpretation)
+      { q: "A narrator's tone described as 'wistful' most nearly means:", options:["nostalgic and slightly sad","angry and loud","joyful and boisterous","neutral and factual"], answer:0, explanation:"'Wistful' conveys gentle longing or sadness." },
+      { q: "Which device creates a contrast between expectation and reality?", options:["Irony","Metaphor","Simile","Alliteration"], answer:0, explanation:"Irony highlights differences between appearance and reality." },
+
+      // Language policy & ethics
+      { q: "Which practice supports respectful intercultural communication?", options:["Listen, ask questions, and avoid stereotypes","Assume all cultures are the same","Mock differences","Ignore context"], answer:0, explanation:"Respectful engagement requires listening and avoiding stereotypes." },
+      { q: "Which is an ethical concern when quoting community members in research?", options:["Obtain informed consent and protect identities when needed","Publish without permission","Use names without consent","Ignore privacy"], answer:0, explanation:"Consent and privacy protect participants and communities." },
+
+      // Media & advertising literacy
+      { q: "An advertisement that exaggerates product benefits is an example of:", options:["Persuasive rhetoric that may mislead","Objective reporting","Scientific evidence","Neutral description"], answer:0, explanation:"Ads often use persuasive claims that require scrutiny." },
+      { q: "Which question helps evaluate a news article's reliability?", options:["Who wrote it and what are their sources?","What color is the website?","How many ads are present?","What font is used?"], answer:0, explanation:"Author credentials and sources indicate credibility." },
+
+      // Cultural texts (poetry/drama) quick items
+      { q: "In drama, a soliloquy is:", options:["A speech by a character alone on stage revealing inner thoughts","A group song","A stage direction only","A costume change"], answer:0, explanation:"Soliloquies reveal a character's private thoughts to the audience." },
+      { q: "Which poetic device arranges words to imitate sounds (e.g., 'buzz')?", options:["Onomatopoeia","Metaphor","Irony","Hyperbole"], answer:0, explanation:"Onomatopoeia uses words that mimic sounds." },
+
+      // Practical editing & proofreading
+      { q: "Which proofreading step improves clarity?", options:["Read aloud to catch awkward phrasing","Skip reading","Add random words","Change punctuation randomly"], answer:0, explanation:"Reading aloud helps identify unclear or awkward sentences." },
+      { q: "Which revision action strengthens an argument in an essay?", options:["Add evidence and tighten reasoning","Remove supporting examples","Use more filler words","Repeat the thesis without support"], answer:0, explanation:"Evidence and clear reasoning make arguments persuasive." },
+
+      // Cultural awareness & national context
+      { q: "Which practice promotes cultural sensitivity in writing about communities?", options:["Use respectful language and verify facts with community sources","Use stereotypes for brevity","Assume all members are identical","Ignore local perspectives"], answer:0, explanation:"Respectful, verified representation avoids harm and misinterpretation." },
+      { q: "Which Nigerian literary figure is known for exploring postcolonial themes? (example)", options:["Chinua Achebe","Unknown blogger","Random celebrity","Only scientists"], answer:0, explanation:"Chinua Achebe's works address colonial history and cultural identity." },
+
+      // Exam strategy & time management
+      { q: "With 25 minutes for 100 MCQs, the best time strategy is to:", options:["Answer quickly, mark uncertain items to review, and avoid getting stuck","Spend 5 minutes per question","Write essays for each question","Only answer 10 questions"], answer:0, explanation:"Quick first pass and marking for review maximizes coverage." },
+      { q: "If you encounter a difficult question during the test, you should:", options:["Skip and return later if time allows","Spend all remaining time on it","Leave it blank permanently","Guess randomly without marking"], answer:0, explanation:"Skipping and returning prevents time loss on tough items." }
+    ];
+
+    // pad to 100 items by creating variants if needed
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 25 * 60; // 25 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on deeper textual analysis and applied communication skills.";
+      else if (pct>=50) overview += "Good foundation. Review grammar, reading strategies, and practice timed comprehension.";
+      else overview += "Work on fundamentals: sentence structure, main-idea identification, and academic integrity. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 25 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced reading and writing practice.";
+      else if (pct>=50) msg = "Solid foundation. Drill grammar and timed comprehension daily.";
+      else msg = "Start with core skills: sentence structure, main idea identification, and paraphrasing with citation.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

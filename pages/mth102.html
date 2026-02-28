@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MTH102 CBT — Second Semester Math (100 Questions, 30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    pre.math { white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">MTH102 CBT — Second Semester Mathematics</h1>
+      <p class="text-slate-600 mt-1">Topics: Integral calculus, techniques of integration, applications, sequences & series, parametric & polar, basic differential equations, multivariable intro • 100 MCQs • 30 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== MTH102 question bank (100 items) =====
+    // Topics covered: Techniques of integration, definite integrals & applications, sequences & series, parametric & polar, basic ODEs, multivariable intro
+    const bank = [
+      { q: "What is the integral of \\(\\int x^2 dx\\)?", options:["\\(\\frac{x^3}{3}+C\\)","\\(2x+ C\\)","\\(\\ln x + C\\)","\\(x^2 + C\\)"], answer:0, explanation:"Power rule: \\(\\int x^n dx = x^{n+1}/(n+1)+C\\), so \\(x^3/3\\)." },
+      { q: "Evaluate \\(\\int_0^1 3x^2 dx\\).", options:["1","3","\\(1/3\\)","\\(x^3\\)"], answer:0, explanation:"Antiderivative is \\(x^3\\); evaluate 0→1 gives 1." },
+      { q: "Which technique is best for \\(\\int x e^{x} dx\\)?", options:["Substitution","Integration by parts","Partial fractions","Trigonometric substitution"], answer:1, explanation:"Integration by parts for product of polynomial and exponential." },
+      { q: "Using integration by parts with \\(u=x\\), \\(dv=e^x dx\\), what is \\(\\int x e^x dx\\)?", options:["\\(xe^x - e^x + C\\)","\\(xe^x + e^x + C\\)","\\(e^x + C\\)","\\(x^2 e^x/2 + C\\)"], answer:0, explanation:"\\(\\int x e^x dx = x e^x - \\int e^x dx = x e^x - e^x + C\\)." },
+      { q: "Which substitution helps evaluate \\(\\int \\frac{2x}{x^2+1} dx\\)?", options:["Let \\(u=x^2+1\\)","Let \\(u=2x\\)","Let \\(u=\\ln x\\)","No substitution"], answer:0, explanation:"Let \\(u=x^2+1\\) then \\(du=2x dx\\)." },
+      { q: "What is \\(\\int \\frac{1}{x} dx\\)?", options:["\\(\\ln|x| + C\\)","\\(1/x + C\\)","\\(x + C\\)","\\(e^x + C\\)"], answer:0, explanation:"Integral of 1/x is natural log of absolute value." },
+      { q: "Which method solves \\(\\int \\frac{1}{x^2+1} dx\\)?", options:["Substitution","Recognize arctan derivative","Integration by parts","Partial fractions"], answer:1, explanation:"\\(\\frac{d}{dx}\\arctan x = 1/(1+x^2)\\)." },
+      { q: "What is \\(\\int \\frac{1}{x^2+1} dx\\)?", options:["\\(\\arctan x + C\\)","\\(\\ln|x| + C\\)","\\(\\tan x + C\\)","\\(1/(x+1) + C\\)"], answer:0, explanation:"Standard integral gives arctan." },
+      { q: "Which substitution is useful for \\(\\int \\sin^3 x dx\\)?", options:["Use identity \\(\\sin^3 x = \\sin x(1-\\cos^2 x)\\) and u=cos x","u=sin x directly","Integration by parts","Partial fractions"], answer:0, explanation:"Rewrite odd power and use u=cos x." },
+      { q: "What is \\(\\int_0^{\\pi} \\sin x dx\\)?", options:["2","0","1","\\(\\pi\\)"], answer:0, explanation:"Antiderivative is -cos x; evaluate gives 2." },
+
+      { q: "Which technique is used for \\(\\int \\frac{dx}{x^2-1}\\)?", options:["Trigonometric substitution","Partial fractions","Integration by parts","Direct power rule"], answer:1, explanation:"Partial fractions for rational functions with factorable denominator." },
+      { q: "Partial fraction decomposition of \\(\\frac{1}{x^2-1}\\) is:", options:["\\(\\frac{1}{2}\\left(\\frac{1}{x-1}-\\frac{1}{x+1}\\right)\\)","\\(\\frac{1}{x-1}+\\frac{1}{x+1}\\)","\\(\\frac{1}{x^2}+1\\)","No decomposition"], answer:0, explanation:"Standard decomposition yields 1/2(1/(x-1)-1/(x+1))." },
+      { q: "Which substitution is typical for \\(\\int \\sqrt{a^2-x^2} dx\\)?", options:["x = a sin θ","x = a sec θ","x = a tan θ","x = a cosh t"], answer:0, explanation:"x = a sin θ simplifies sqrt(a^2-x^2)." },
+      { q: "What is the derivative of \\(\\arcsin x\\)?", options:["\\(1/\\sqrt{1-x^2}\\)","\\(1/(1+x^2)\\)","\\(\\sqrt{1-x^2}\\)","\\(\\ln x\\)"], answer:0, explanation:"d/dx arcsin x = 1/√(1-x^2)." },
+      { q: "Evaluate \\(\\int_0^{\\pi/2} \\cos x dx\\).", options:["1","0","\\(\\pi/2\\)","2"], answer:0, explanation:"Antiderivative sin x; sin(π/2)-sin0 =1." },
+      { q: "Which substitution helps with \\(\\int \\tan x dx\\)?", options:["Use identity \\(\\tan x = \\sin x/\\cos x\\) and u=cos x","u=sin x","Integration by parts","Partial fractions"], answer:0, explanation:"Let u=cos x, du = -sin x dx; integral becomes -ln|cos x|." },
+      { q: "What is \\(\\int \\tan x dx\\)?", options:["\\(-\\ln|\\cos x| + C\\)","\\(\\ln|\\sin x| + C\\)","\\(\\sec x + C\\)","\\(\\tan^2 x/2 + C\\)"], answer:0, explanation:"Standard integral equals -ln|cos x| + C." },
+      { q: "Which substitution is useful for \\(\\int \\frac{dx}{\\sqrt{x^2+a^2}}\\)?", options:["x = a tan θ","x = a sin θ","x = a cos θ","x = a sinh t"], answer:3, explanation:"Hyperbolic substitution x = a sinh t simplifies sqrt(x^2+a^2)." },
+      { q: "What is the integral of \\(\\int \\sec x dx\\)?", options:["\\(\\ln|\\sec x + \\tan x| + C\\)","\\(\\tan x + C\\)","\\(\\sec^2 x + C\\)","\\(\\ln|\\cos x| + C\\)"], answer:0, explanation:"Standard result: ln|sec x + tan x| + C." },
+      { q: "Which test determines convergence of \\(\\sum a_n\\) by comparing to another series?", options:["Ratio test","Root test","Comparison test","Alternating series test"], answer:2, explanation:"Comparison test compares terms to known convergent/divergent series." },
+      { q: "What is the integral test for series?", options:["Use integrals to test convergence of positive decreasing terms","Use derivatives","Use partial fractions","Use substitution"], answer:0, explanation:"If f is positive, decreasing, ∫ f(x) dx convergence implies series convergence." },
+
+      { q: "Does the harmonic series \\(\\sum_{n=1}^{\\infty} 1/n\\) converge?", options:["Yes","No","Only conditionally","Depends on n"], answer:1, explanation:"Harmonic series diverges (p=1)." },
+      { q: "Which p-series \\(\\sum 1/n^p\\) converges?", options:["p>1","p=1","p<1","All p"], answer:0, explanation:"p-series converges only for p>1." },
+      { q: "What is the ratio test conclusion if \\(\\lim |a_{n+1}/a_n| = L < 1\\)?", options:["Series converges absolutely","Series diverges","Test inconclusive","Series conditionally converges"], answer:0, explanation:"Ratio test: L<1 implies absolute convergence." },
+      { q: "What does the root test use?", options:["\\(\\limsup \\sqrt[n]{|a_n|}\\)","Only derivatives","Only integrals","Only comparison"], answer:0, explanation:"Root test uses nth root of |a_n|." },
+      { q: "Which series is alternating and may converge conditionally: \\(\\sum (-1)^{n}/n\\)?", options:["Converges conditionally","Diverges","Converges absolutely","Oscillates without limit"], answer:0, explanation:"Alternating harmonic converges conditionally (Leibniz test)." },
+      { q: "What is Taylor series centered at 0 called?", options:["Laurent series","Maclaurin series","Fourier series","Binomial series"], answer:1, explanation:"Maclaurin series is Taylor at 0." },
+      { q: "Maclaurin series for \\(e^x\\) is:", options:["\\(\\sum_{n=0}^\\infty x^n/n!\\)","\\(\\sum x^n\\)","\\(\\ln(1+x)\\)","\\(\\sin x\\)"], answer:0, explanation:"Standard expansion for e^x." },
+      { q: "What is radius of convergence for power series?", options:["Distance from center to nearest singularity","Always infinite","Always 1","Always 0"], answer:0, explanation:"Radius determined by nearest singularity in complex plane." },
+      { q: "Which test checks alternating series convergence?", options:["Ratio test","Root test","Alternating series (Leibniz) test","Comparison test"], answer:2, explanation:"Leibniz test requires decreasing terms to zero." },
+      { q: "Does \\(\\sum (-1)^n/n\\) converge absolutely?", options:["Yes","No","Only for even n","Only for odd n"], answer:1, explanation:"Absolute series is harmonic which diverges; so not absolute." },
+
+      { q: "What is parametric form of a curve?", options:["x and y as functions of parameter t","Only y as function of x","Only x as function of y","Polar only"], answer:0, explanation:"Parametric curves use x(t), y(t)." },
+      { q: "If x = t^2, y = t^3, what is dy/dx at t=1?", options:["3/2","2/3","1","0"], answer:0, explanation:"dy/dt = 3t^2, dx/dt = 2t, so dy/dx = (3t^2)/(2t)=3t/2; at t=1 gives 3/2." },
+      { q: "Polar coordinates (r, θ) relate to Cartesian by:", options:["x = r cos θ, y = r sin θ","x = r sin θ, y = r cos θ","x = θ cos r, y = θ sin r","x = r, y = θ"], answer:0, explanation:"Standard polar to Cartesian relations." },
+      { q: "Area in polar coordinates is given by:", options:["\\(\\frac{1}{2}\\int r^2 dθ\\)","\\(\\int r dθ\\)","\\(\\int r^2 dr\\)","\\(\\int x dy\\)"], answer:0, explanation:"Area sector formula uses 1/2 ∫ r^2 dθ." },
+      { q: "What is slope of tangent for polar r(θ)?", options:["\\(\\frac{dr/dθ \\sin θ + r \\cos θ}{dr/dθ \\cos θ - r \\sin θ}\\)","\\(dr/dθ\\)","\\(r\\)","\\(\\tan θ\\)"], answer:0, explanation:"dy/dx = (r' sinθ + r cosθ)/(r' cosθ - r sinθ)." },
+      { q: "Which substitution helps evaluate \\(\\int \\sin^2 x dx\\)?", options:["Use identity \\(\\sin^2 x = (1-\\cos 2x)/2\\)","u=sin x only","Integration by parts","Partial fractions"], answer:0, explanation:"Use double-angle identity to integrate easily." },
+      { q: "What is \\(\\int \\sin^2 x dx\\)?", options:["\\(x/2 - \\sin 2x/4 + C\\)","\\(\\cos x + C\\)","\\(\\sin x + C\\)","\\(x + C\\)"], answer:0, explanation:"Using identity gives x/2 - sin2x/4 + C." },
+      { q: "Which substitution is useful for \\(\\int \\frac{dx}{\\sqrt{a^2-x^2}}\\)?", options:["x = a sin θ","x = a tan θ","x = a sec θ","x = a cosh t"], answer:0, explanation:"x = a sin θ simplifies sqrt(a^2-x^2)." },
+      { q: "What is the integral of \\(\\int \\frac{dx}{\\sqrt{a^2-x^2}}\\)?", options:["\\(\\arcsin(x/a) + C\\)","\\(\\ln|x| + C\\)","\\(\\arctan(x/a) + C\\)","\\(\\sqrt{a^2-x^2} + C\\)"], answer:0, explanation:"Standard integral yields arcsin(x/a)." },
+      { q: "Which is a common technique for rational functions where degree numerator ≥ degree denominator?", options:["Partial fractions after polynomial long division","Trigonometric substitution","Integration by parts","No method"], answer:0, explanation:"Divide first, then decompose remainder." },
+
+      { q: "What is the derivative of \\(\\ln|x|\\)?", options:["1/x","ln x","x","e^x"], answer:0, explanation:"Derivative of ln|x| is 1/x." },
+      { q: "Which integral gives area between curves y=f(x) and y=g(x)?", options:["\\(\\int (f(x)-g(x)) dx\\) over interval","\\(\\int f(x) dx\\) only","\\(\\int g(x) dx\\) only","Product of integrals"], answer:0, explanation:"Area between curves is integral of top minus bottom." },
+      { q: "Area between y=x^2 and y=x from 0 to1 is:", options:["1/6","1/3","1/2","1"], answer:0, explanation:"∫_0^1 (x - x^2) dx = [x^2/2 - x^3/3]_0^1 = 1/2 -1/3 =1/6." },
+      { q: "Volume by washers rotating y=f(x) about x-axis uses:", options:["\\(\\pi \\int (outer^2 - inner^2) dx\\)","\\(2\\pi \\int radius*height dx\\)","Only area formula","Only circumference"], answer:0, explanation:"Washer method subtracts inner radius squared from outer." },
+      { q: "Volume by shells rotating x around y-axis uses:", options:["\\(2\\pi \\int x f(x) dx\\)","\\(\\pi \\int f(x)^2 dx\\)","Only area","Only perimeter"], answer:0, explanation:"Shell method uses 2π * radius * height integrated." },
+      { q: "What is the integral of \\(\\int_0^2 (4 - x^2) dx\\)?", options:["\\(\\frac{16}{3}\\)","8","4","\\(\\frac{10}{3}\\)"], answer:0, explanation:"Antiderivative 4x - x^3/3; evaluate 0→2 gives 8 - 8/3 = 16/3." },
+      { q: "Which is true about improper integrals \\(\\int_1^{\\infty} 1/x^p dx\\)?", options:["Converges if p>1","Converges if p≤1","Always diverges","Always converges"], answer:0, explanation:"p-integral converges only for p>1." },
+      { q: "Does \\(\\int_1^{\\infty} 1/x^2 dx\\) converge?", options:["Yes","No","Only conditionally","Depends"], answer:0, explanation:"p=2>1 so converges." },
+      { q: "Which test can show divergence of \\(\\int_1^{\\infty} \\sin x / x dx\\)?", options:["Comparison to 1/x fails; use Dirichlet test (converges)","p-test","Ratio test","Root test"], answer:0, explanation:"Integral of sin x / x converges (Dirichlet), not by p-test." },
+
+      { q: "What is a first-order separable ODE form?", options:["dy/dx = g(x)h(y)","dy/dx = ax + b","Second-order only","Not differential"], answer:0, explanation:"Separable if RHS factors into function of x times function of y." },
+      { q: "Solve dy/dx = ky where k constant; general solution is:", options:["y = Ce^{kx}","y = kx + C","y = Cx^k","y = ln(kx)"], answer:0, explanation:"Separable linear ODE yields exponential solution." },
+      { q: "Which method solves linear first-order ODE y' + P(x)y = Q(x)?", options:["Integrating factor","Separation only","Partial fractions","Laplace only"], answer:0, explanation:"Use integrating factor μ = e^{∫P dx}." },
+      { q: "What is integrating factor for y' + y = e^x?", options:["e^{∫1 dx} = e^x","e^{∫e^x dx}","1","x"], answer:0, explanation:"P(x)=1 so μ=e^{∫1 dx}=e^x." },
+      { q: "Which is general solution of y' = -2y?", options:["y = Ce^{-2x}","y = Ce^{2x}","y = -2x + C","y = C/x^2"], answer:0, explanation:"Exponential decay with rate 2." },
+      { q: "What is equilibrium solution of dy/dt = y(1-y)?", options:["y=0 and y=1","Only y=1","Only y=0","No equilibrium"], answer:0, explanation:"Set RHS=0 gives y=0 or y=1." },
+      { q: "Which is a homogeneous function property for f(tx,ty)=t^k f(x,y)?", options:["Degree k homogeneity","Not homogeneous","Only linear","Only constant"], answer:0, explanation:"Definition of homogeneous function of degree k." },
+      { q: "What is partial derivative notation for function f(x,y)?", options:["\\(\\partial f/\\partial x\\)","df/dx only","d^2 f","No derivative"], answer:0, explanation:"Partial derivative symbol ∂ used for multivariable functions." },
+      { q: "If f(x,y)=x^2 y + 3y, what is \\(\\partial f/\\partial x\\)?", options:["2xy","x^2 + 3","3y","2x + 3"], answer:0, explanation:"Differentiate w.r.t x treating y constant: 2x y." },
+
+      { q: "Which is gradient of f(x,y) = x^2 + y^2?", options:["(2x, 2y)","(x^2, y^2)","(1,1)","(x,y)"], answer:0, explanation:"Gradient is vector of partial derivatives." },
+      { q: "What is directional derivative in direction of unit vector u?", options:["Gradient · u","Gradient × u","Only partial x","Only partial y"], answer:0, explanation:"Directional derivative equals dot product of gradient and unit vector." },
+      { q: "Which double integral gives area of region R?", options:["\\(\\iint_R 1 \\, dA\\)","\\(\\iint_R x \\, dA\\)","Only single integral","Only perimeter"], answer:0, explanation:"Integrate 1 over region to get area." },
+      { q: "Which coordinate system is useful for circular symmetry in double integrals?", options:["Polar coordinates","Cartesian only","Spherical only","Cylindrical only"], answer:0, explanation:"Polar simplifies circular regions." },
+      { q: "Convert (x,y)=(r cosθ, r sinθ); Jacobian determinant is:", options:["r","1","r^2","cosθ"], answer:0, explanation:"Jacobian for polar is r." },
+      { q: "What is average value of f on [a,b]?", options:["(1/(b-a)) ∫_a^b f(x) dx","∫ f dx only","f(a) only","f(b) only"], answer:0, explanation:"Average value formula uses integral divided by interval length." },
+      { q: "Which is mean value theorem for integrals statement?", options:["There exists c with f(c) = average value","Derivative equals zero","Function is linear","No such theorem"], answer:0, explanation:"MVT for integrals guarantees a point with function equal to average." },
+      { q: "What is Simpson's rule used for?", options:["Numerical integration","Differentiation","Solving ODEs only","Series expansion"], answer:0, explanation:"Simpson's rule approximates definite integrals." },
+      { q: "Which is Simpson's rule accuracy degree?", options:["Exact for polynomials up to degree 3","Only degree 1","Only degree 2","All degrees"], answer:0, explanation:"Simpson's rule integrates cubics exactly." },
+      { q: "What is trapezoidal rule used for?", options:["Numerical integration using trapezoids","Solving algebraic equations","Only differentiation","Only series"], answer:0, explanation:"Trapezoidal approximates integrals by trapezoids." },
+
+      { q: "Which is a necessary condition for local extremum of differentiable f(x)?", options:["f'(c)=0 or undefined","f(c)=0 only","f''(c)=0 only","No condition"], answer:0, explanation:"Critical points where derivative zero or undefined are candidates." },
+      { q: "Second derivative test: if f''(c)>0 then f has", options:["Local minimum at c","Local maximum","Inflection","No info"], answer:0, explanation:"Positive second derivative indicates local minimum." },
+      { q: "What is an inflection point?", options:["Where concavity changes sign","Where function is discontinuous","Where derivative is zero only","Where function is maximum"], answer:0, explanation:"Inflection is change in concavity." },
+      { q: "Which is Taylor polynomial of degree 2 for f at 0?", options:["f(0)+f'(0)x + f''(0)x^2/2","Only f(0)","Only f'(0)x","Only f''(0)x^2"], answer:0, explanation:"Taylor expansion up to second order." },
+      { q: "What is binomial series for (1+x)^α valid for?", options:["|x|<1","All x","x>1 only","x< -1 only"], answer:0, explanation:"Converges for |x|<1 (unless α integer extends further)." },
+      { q: "Which is Fourier series used for?", options:["Represent periodic functions as sums of sines and cosines","Only polynomials","Only exponentials","Only constants"], answer:0, explanation:"Fourier series decomposes periodic functions." },
+      { q: "What is orthogonality of functions in Fourier context?", options:["Integral of product over period is zero","Functions equal","Functions identical","No relation"], answer:0, explanation:"Orthogonal functions have zero inner product over interval." },
+      { q: "Which is a common test for absolute convergence of series?", options:["Compare ∑|a_n| to known series","Only ratio test","Only root test","Only integral test"], answer:0, explanation:"Absolute convergence tested by checking ∑|a_n|." },
+      { q: "If a power series converges at x0, it converges absolutely for all |x|<|x0|. True or false?", options:["True","False","Only sometimes","Depends on coefficients"], answer:0, explanation:"Radius of convergence property." },
+      { q: "Which is a property of uniformly convergent series of functions?", options:["Can interchange limit and integral","No interchange allowed","Only pointwise","Only for polynomials"], answer:0, explanation:"Uniform convergence allows termwise integration and limit interchange." },
+
+      { q: "What is the Laplace transform of 1 (for t≥0)?", options:["1/s","s","e^s","0"], answer:0, explanation:"L{1} = ∫_0^∞ e^{-st} dt = 1/s for Re(s)>0." },
+      { q: "Which method solves linear ODEs with constant coefficients using characteristic equation?", options:["Assume solution e^{rt}","Separation only","Partial fractions","Integration by parts"], answer:0, explanation:"Characteristic polynomial yields exponential solutions." },
+      { q: "Characteristic equation for y'' - 3y' + 2y =0 has roots:", options:["r=1 and r=2","r= -1 and r= -2","r=0 only","Complex roots only"], answer:0, explanation:"r^2 -3r +2 = (r-1)(r-2)." },
+      { q: "General solution for repeated root r in linear ODE includes:", options:["e^{rt} and t e^{rt}","Only e^{rt}","Only polynomial","Only sine"], answer:0, explanation:"Repeated roots require multiplied t factor." },
+      { q: "Which is a basic separable ODE example?", options:["dy/dx = x y","dy/dx = x + y","Second-order only","Not separable"], answer:0, explanation:"dy/dx = x y separates as dy/y = x dx." },
+      { q: "Which is Euler's method used for?", options:["Numerical solution of ODEs","Integration only","Differentiation only","Series expansion"], answer:0, explanation:"Euler approximates ODE solutions stepwise." },
+      { q: "What is order of ODE y'' + y = 0?", options:["Second order","First order","Third order","Zero order"], answer:0, explanation:"Highest derivative is second order." },
+      { q: "Which is homogeneous linear ODE property?", options:["Superposition of solutions holds","No superposition","Only nonlinear","Only constant solutions"], answer:0, explanation:"Linearity allows linear combinations of solutions." },
+      { q: "Which is particular solution concept?", options:["A specific solution to nonhomogeneous ODE","General solution only","No solution","Only homogeneous"], answer:0, explanation:"Particular solves nonhomogeneous part; add homogeneous general solution." },
+      { q: "Which is method of undetermined coefficients used for?", options:["Finding particular solutions for certain RHS forms","Only homogeneous ODEs","Only separable ODEs","Only numerical methods"], answer:0, explanation:"Used when RHS is polynomial, exponential, sine/cosine, or combos." },
+
+      { q: "Which is a basic multivariable limit concept: limit (x,y)->(0,0) f(x,y) must be same along all paths to exist?", options:["True","False","Only for polynomials","Only for continuous functions"], answer:0, explanation:"Multivariable limits require same value along every path." },
+      { q: "What is a level curve of f(x,y)?", options:["Set where f(x,y)=constant","Derivative curve","Only x-axis","Only y-axis"], answer:0, explanation:"Level curves show loci of constant function value." },
+      { q: "Which is a critical point in multivariable calculus?", options:["Where gradient is zero or undefined","Where function is maximum only","Where function is minimum only","No definition"], answer:0, explanation:"Critical points satisfy ∇f = 0 or undefined." },
+      { q: "Second derivative test in two variables uses which matrix?", options:["Hessian matrix","Jacobian only","Identity matrix","Zero matrix"], answer:0, explanation:"Hessian of second partials determines local behavior." },
+      { q: "What is curl of a 2D vector field (P,Q) interpreted as?", options:["Scalar representing rotation out of plane","Divergence","Gradient","Laplacian"], answer:0, explanation:"Curl in 2D gives scalar measure of rotation perpendicular to plane." },
+      { q: "What is divergence of vector field (P,Q,R)?", options:["∂P/∂x + ∂Q/∂y + ∂R/∂z","Only ∂P/∂x","Only ∂Q/∂y","Only ∂R/∂z"], answer:0, explanation:"Divergence sums partial derivatives of components." },
+      { q: "Which theorem relates line integral around closed curve to double integral over region (2D)?", options:["Green's theorem","Stokes' theorem","Divergence theorem","Fundamental theorem of calculus"], answer:0, explanation:"Green's theorem connects circulation to curl over region." },
+      { q: "Which theorem generalizes Green's and relates surface integral of curl to line integral around boundary?", options:["Stokes' theorem","Green's theorem","Divergence theorem","Mean value theorem"], answer:0, explanation:"Stokes' theorem relates surface integral of curl to boundary line integral." },
+      { q: "Which theorem relates flux through closed surface to triple integral of divergence?", options:["Divergence theorem (Gauss)","Green's theorem","Stokes' theorem","Cauchy theorem"], answer:0, explanation:"Divergence theorem equates surface flux to volume divergence integral." },
+      { q: "What is a conservative vector field property?", options:["Path-independent line integrals and existence of potential function","Always rotational","Always divergent","No special property"], answer:0, explanation:"Conservative fields have zero curl and path-independent integrals." },
+
+      { q: "Which is a common application of integrals in physics?", options:["Work as ∫ F·dx, center of mass, moments of inertia","Only differentiation","Only algebra","Only statistics"], answer:0, explanation:"Integrals compute work, centers, and physical quantities." },
+      { q: "What is moment of inertia integral for rod about axis: ∫ x^2 dm; if linear density λ, dm = λ dx, integrand becomes:", options:["λ x^2","x^2 only","λ only","1/x^2"], answer:0, explanation:"dm = λ dx so integrand λ x^2." },
+      { q: "Which is common substitution for integrals with sqrt(x^2+a^2)?", options:["x = a tan θ or x = a sinh t","x = a sin θ only","x = a cos θ only","No substitution"], answer:0, explanation:"Both trig and hyperbolic substitutions can be used." },
+      { q: "Which is correct antiderivative: ∫ sec^2 x dx = ?", options:["tan x + C","sec x + C","sin x + C","cos x + C"], answer:0, explanation:"Derivative of tan x is sec^2 x." },
+      { q: "Which is correct antiderivative: ∫ csc^2 x dx = ?", options:["-cot x + C","cot x + C","csc x + C","sec x + C"], answer:0, explanation:"Derivative of cot x is -csc^2 x." },
+      { q: "Which is correct antiderivative: ∫ sec x tan x dx = ?", options:["sec x + C","tan x + C","sec^2 x + C","ln|sec x| + C"], answer:0, explanation:"Derivative of sec x is sec x tan x." },
+      { q: "Which is correct antiderivative: ∫ csc x cot x dx = ?", options:["-csc x + C","csc x + C","ln|csc x| + C","cot x + C"], answer:0, explanation:"Derivative of csc x is -csc x cot x." },
+      { q: "Which is common substitution for integrals with x^2+a^2 in denominator: ∫ dx/(x^2+a^2)?", options:["x = a tan θ leads to arctan result","x = a sin θ","x = a cos θ","No substitution"], answer:0, explanation:"Standard result gives (1/a) arctan(x/a)." },
+      { q: "What is ∫ dx/(x^2+a^2) = ?", options:["(1/a) arctan(x/a) + C","ln|x| + C","arcsin(x/a) + C","x/(x^2+a^2) + C"], answer:0, explanation:"Standard integral yields (1/a) arctan(x/a)." },
+
+      { q: "Which is correct: derivative of e^{ax} is", options:["a e^{ax}","e^{ax}","x e^{ax}","ln a e^{ax}"], answer:0, explanation:"Chain rule gives factor a." },
+      { q: "Which is integral of e^{ax} dx?", options:["(1/a) e^{ax} + C","e^{ax} + C","a e^{ax} + C","ln e^{ax} + C"], answer:0, explanation:"Antiderivative divides by a." },
+      { q: "Which is correct integral: ∫ x e^{x^2} dx ?", options:["(1/2) e^{x^2} + C","e^{x^2} + C","x^2 e^{x^2} + C","No elementary antiderivative"], answer:0, explanation:"Let u=x^2, du=2x dx gives (1/2)e^{x^2}." },
+      { q: "Which integral has no elementary antiderivative: ∫ e^{x^2} dx ?", options:["True","False","Only definite integrals","Only odd functions"], answer:0, explanation:"e^{x^2} has no elementary antiderivative (error function arises)." },
+      { q: "What is erf(x) related to?", options:["Integral of e^{-x^2}","Integral of e^{x^2}","Sine integral","Cosine integral"], answer:0, explanation:"Error function defined via ∫ e^{-t^2} dt." },
+      { q: "Which is correct: ∫_0^∞ e^{-x} dx = ?", options:["1","0","∞","e"], answer:0, explanation:"Integral equals 1." },
+      { q: "Which is Gamma function Γ(n) for integer n?", options:["(n-1)!","n!","1/n","n^2"], answer:0, explanation:"Γ(n) = (n-1)! for positive integers." },
+      { q: "Which integral equals Γ(1/2)?", options:["√π","1","π","0"], answer:0, explanation:"Γ(1/2) = √π." },
+      { q: "Which is common substitution for integrals with sqrt(x^2 - a^2)?", options:["x = a sec θ","x = a sin θ","x = a cos θ","x = a tanh t"], answer:0, explanation:"x = a sec θ simplifies sqrt(x^2 - a^2)." },
+      { q: "Which is correct: ∫ sec^3 x dx requires which technique?", options:["Integration by parts","Simple substitution","Partial fractions","No method"], answer:0, explanation:"Integrate sec^3 using parts and reduction formula." }
+    ];
+
+    // Ensure exactly 100 items; if bank < 100, create variants programmatically
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      // render math safely (options contain LaTeX-like strings)
+      questionText.innerHTML = q.q.replace(/\\\\/g,'\\');
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div class="math">${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q.replace(/\\\\/g,'\\')}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Strong performance — focus on advanced integration techniques and series convergence proofs.";
+      else if (pct>=50) overview += "Good foundation. Review substitution, parts, partial fractions, and series tests.";
+      else overview += "Work on fundamentals: antiderivatives, definite integrals, series tests, and basic ODE solving. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 30 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced modeling and proofs.";
+      else if (pct>=50) msg = "Solid foundation. Drill integration techniques and series tests daily.";
+      else msg = "Start with core skills: substitution, parts, partial fractions, and basic ODEs. Short, frequent sessions help.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

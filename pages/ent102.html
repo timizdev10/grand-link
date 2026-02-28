@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ENT102 CBT — The Nigerian Entrepreneurial Environment (100 Q, 25 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    .math { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">ENT102 — The Nigerian Entrepreneurial Environment</h1>
+      <p class="text-slate-600 mt-1">100 multiple-choice questions • 25 minutes • Shuffled per attempt • Explanations after submission</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">25:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">25:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== ENT102 question bank (core items; will pad to 100 if needed) =====
+    // Topics covered: entrepreneurial concepts, Nigerian environment, business environment, forms of ownership,
+    // financing, business planning, marketing basics, legal/regulatory, taxation, record keeping, SMEs, incubators, microfinance, innovation.
+    const bank = [
+      { q: "Which best describes an entrepreneur?", options:["Someone who organizes and assumes risk to start a business","A salaried employee","A government official","A passive investor"], answer:0, explanation:"An entrepreneur organizes resources, takes risks, and starts/operates businesses." },
+      { q: "Which is a primary role of entrepreneurship in the economy?", options:["Job creation and innovation","Only tax collection","Only regulation","Only import substitution"], answer:0, explanation:"Entrepreneurship drives job creation, innovation, and economic growth." },
+      { q: "Which factor is part of the internal business environment?", options:["Organizational culture","Government policy","Interest rates","Exchange rates"], answer:0, explanation:"Internal environment includes culture, structure, employees, and resources." },
+      { q: "Which is an example of the task environment?", options:["Customers and suppliers","National constitution","Global climate","Planetary cycles"], answer:0, explanation:"Task environment includes customers, suppliers, competitors, and regulators." },
+      { q: "Which is a political factor affecting entrepreneurship in Nigeria?", options:["Government stability and policy","Soil type","Latitude","Tidal patterns"], answer:0, explanation:"Political stability and policy influence business confidence and operations." },
+      { q: "Which legal requirement is commonly needed to start a small business in Nigeria?", options:["Business registration with CAC","No paperwork required","Only verbal agreement","Royal charter"], answer:0, explanation:"Companies and businesses must register with the Corporate Affairs Commission (CAC)." },
+      { q: "Which form of business ownership has unlimited liability and is owned by one person?", options:["Sole proprietorship","Limited liability company","Public limited company","Cooperative"], answer:0, explanation:"Sole proprietorship is owned by one person who bears unlimited liability." },
+      { q: "Which ownership form limits owners' personal liability?", options:["Limited liability company (LLC)","Sole proprietorship","Partnership without registration","Informal group"], answer:0, explanation:"LLCs and limited companies protect owners' personal assets from business debts." },
+      { q: "Which source of finance is non-dilutive (does not give up equity)?", options:["Bank loan (debt financing)","Venture capital equity","Angel equity","Issuing new shares"], answer:0, explanation:"Debt financing borrows funds without issuing ownership shares (though it creates obligations)." },
+      { q: "Which is a common early-stage funding source for Nigerian startups?", options:["Angel investors and microfinance","Only IPOs","Sovereign wealth funds only","Only corporate bonds"], answer:0, explanation:"Early-stage startups often use angel investors, microfinance, personal savings, and grants." },
+
+      { q: "What is bootstrapping?", options:["Starting and growing a business using personal funds and internal cash flow","Raising large venture capital immediately","Selling the company","Taking a government job"], answer:0, explanation:"Bootstrapping relies on founder resources and revenue rather than external capital." },
+      { q: "Which is a key element of a business plan?", options:["Market analysis and financial projections","Only a logo","Only a mission statement","Only a social media account"], answer:0, explanation:"Business plans include market analysis, operations, marketing, and financial forecasts." },
+      { q: "What does SWOT stand for in business analysis?", options:["Strengths, Weaknesses, Opportunities, Threats","Sales, Wages, Output, Taxes","Supply, Work, Order, Time","Strategy, Wealth, Operations, Talent"], answer:0, explanation:"SWOT analyzes internal strengths/weaknesses and external opportunities/threats." },
+      { q: "Which marketing mix element refers to how a product is communicated and promoted?", options:["Promotion","Price","Place","Product"], answer:0, explanation:"Promotion covers advertising, PR, sales promotion, and communication." },
+      { q: "Which pricing strategy aims to enter the market with a low price to gain share?", options:["Penetration pricing","Skimming pricing","Cost-plus only","Premium pricing"], answer:0, explanation:"Penetration pricing sets low initial prices to attract customers and build share." },
+      { q: "Which is a common KPI for small businesses to track cash health?", options:["Cash flow and runway","Number of logos","Office color","CEO's age"], answer:0, explanation:"Cash flow, burn rate, and runway are critical for small business survival." },
+      { q: "What is a feasibility study used for?", options:["Assess viability of a business idea before investment","Only for hiring staff","Only for tax filing","Only for marketing"], answer:0, explanation:"Feasibility studies evaluate market, technical, financial, and operational viability." },
+      { q: "Which is a typical component of startup unit economics?", options:["Contribution margin per customer","CEO's favorite color","Office rent only","Number of meetings"], answer:0, explanation:"Unit economics analyze revenue and costs per customer or unit to ensure viability." },
+      { q: "Which is a microfinance service commonly offered to small entrepreneurs?", options:["Small loans and group lending","Large corporate bonds","Sovereign loans only","IPO underwriting"], answer:0, explanation:"Microfinance provides small loans, savings, and training to micro-entrepreneurs." },
+      { q: "Which is a role of business incubators?", options:["Provide mentorship, workspace, and access to networks","Only tax collection","Only legal prosecution","Only manufacturing"], answer:0, explanation:"Incubators support startups with mentorship, facilities, and networks." },
+
+      { q: "Which government policy can encourage entrepreneurship?", options:["Tax incentives and ease of registration","Higher tariffs on all imports only","More bureaucracy","Restrictive licensing only"], answer:0, explanation:"Supportive policies like tax breaks and simplified registration encourage startups." },
+      { q: "Which is a common barrier to entrepreneurship in Nigeria?", options:["Access to finance and infrastructure challenges","Too many customers","Excessive free capital","No competition"], answer:0, explanation:"Limited finance, poor infrastructure, and regulatory hurdles are common barriers." },
+      { q: "Which is an example of social entrepreneurship?", options:["A business solving social problems while being financially sustainable","Only charity with no revenue","Only government program","Only multinational corporation"], answer:0, explanation:"Social enterprises combine social impact with sustainable business models." },
+      { q: "Which is intellectual property protection for inventions?", options:["Patent","Trademark","Copyright","Trade secret only"], answer:0, explanation:"Patents protect inventions; trademarks protect brands; copyrights protect creative works." },
+      { q: "Which is the main purpose of a trademark?", options:["Protect brand identity (logo/name)","Protect chemical formulas only","Protect physical property","Protect employees"], answer:0, explanation:"Trademarks safeguard brand names, logos, and identifiers." },
+      { q: "Which tax is commonly charged on company profits in Nigeria?", options:["Company Income Tax (CIT)","Value Added Tax (VAT) only","Personal income tax only","No taxes"], answer:0, explanation:"Companies pay Company Income Tax on profits; VAT applies to goods/services." },
+      { q: "Which record is essential for basic bookkeeping?", options:["Sales and expense records","Only CEO's notes","Only social media posts","Only business cards"], answer:0, explanation:"Accurate sales, purchases, and expense records are fundamental for bookkeeping." },
+      { q: "Which financial statement shows assets, liabilities, and equity at a point in time?", options:["Balance sheet","Income statement","Cash flow statement","Trial balance"], answer:0, explanation:"Balance sheet reports financial position at a specific date." },
+      { q: "Which statement shows revenues and expenses over a period?", options:["Income statement (profit & loss)","Balance sheet","Cash flow statement","Statement of changes in equity"], answer:0, explanation:"Income statement summarizes performance over a period." },
+      { q: "Which is a common way to protect a small business from risk?", options:["Insurance and diversification","Ignore risks","Only hope","Only rely on one customer"], answer:0, explanation:"Insurance, diversification, and contingency planning mitigate business risks." },
+
+      { q: "Which is a common marketing channel for Nigerian SMEs?", options:["Social media and mobile marketing","Only TV ads","Only billboards","Only print directories"], answer:0, explanation:"Social media and mobile channels are cost-effective for SMEs." },
+      { q: "Which is a benefit of formal business registration?", options:["Access to formal finance and legal protection","No benefits","Higher taxes only","Loss of customers"], answer:0, explanation:"Registration enables access to loans, contracts, and legal recognition." },
+      { q: "Which is a common performance metric for retail businesses?", options:["Sales per square foot and inventory turnover","Only number of employees","Only office size","Only logo colors"], answer:0, explanation:"Retail KPIs include sales density and inventory turnover." },
+      { q: "Which is a common reason startups fail?", options:["Poor product-market fit and cash mismanagement","Too much profit","Too many customers","No competition"], answer:0, explanation:"Lack of market fit, poor cash management, and weak teams are common failure causes." },
+      { q: "Which is a simple method to test a business idea cheaply?", options:["Minimum Viable Product (MVP) and customer interviews","Large-scale manufacturing first","IPO immediately","Hire 100 staff"], answer:0, explanation:"MVPs and customer feedback validate ideas with minimal cost." },
+      { q: "Which is a common export opportunity for Nigerian entrepreneurs?", options:["Agricultural products and processed foods","Only software exports","Only heavy machinery","No exports"], answer:0, explanation:"Agricultural value-add and processed goods are common export candidates." },
+      { q: "Which is a franchise advantage for entrepreneurs?", options:["Established brand and business model","No training required","Guaranteed profit always","No fees"], answer:0, explanation:"Franchises offer proven models but require fees and adherence to standards." },
+      { q: "Which is a common metric for subscription businesses?", options:["MRR (Monthly Recurring Revenue)","One-time sales only","Inventory days only","Gross margin only"], answer:0, explanation:"MRR tracks predictable monthly subscription revenue." },
+      { q: "Which is a common way to price products based on cost?", options:["Cost-plus pricing","Value-based pricing only","Penetration only","Random pricing"], answer:0, explanation:"Cost-plus adds a markup to unit cost; value-based prices on perceived value." },
+      { q: "Which is a common way to measure customer acquisition efficiency?", options:["LTV/CAC ratio (Customer Lifetime Value to Acquisition Cost)","Only headcount","Only office size","Only product weight"], answer:0, explanation:"LTV/CAC assesses whether acquisition costs are justified by customer value." },
+
+      { q: "Which is a common legal document when taking on a partner?", options:["Partnership agreement","Only handshake","Only email","No document"], answer:0, explanation:"Partnership agreements define roles, profit sharing, and exit terms." },
+      { q: "Which is a common exit route for investors?", options:["Acquisition or IPO","Only bankruptcy","Only donation","Only grant"], answer:0, explanation:"Investors exit via acquisitions, IPOs, or secondary sales." },
+      { q: "Which is a common indicator of market demand?", options:["Pre-orders, waiting lists, and customer inquiries","Only competitor count","Only number of employees","Only office size"], answer:0, explanation:"Pre-orders and inquiries signal real customer interest." },
+      { q: "Which is a common tool for environmental scanning in entrepreneurship?", options:["PESTEL analysis (Political, Economic, Social, Technological, Environmental, Legal)","Only SWOT","Only random guess","Only intuition"], answer:0, explanation:"PESTEL helps identify external macro factors affecting business." },
+      { q: "Which is a common economic factor affecting entrepreneurship?", options:["Inflation and interest rates","Only color of office","Only brand logo","Only CEO's age"], answer:0, explanation:"Macroeconomic variables like inflation and interest rates influence costs and demand." },
+      { q: "Which is a common social factor influencing business success?", options:["Cultural preferences and consumer behavior","Only weather","Only latitude","Only soil type"], answer:0, explanation:"Social norms and consumer tastes shape product acceptance." },
+      { q: "Which is a common technological factor that can enable entrepreneurship?", options:["Mobile payment platforms and internet access","Only steam engines","Only abacuses","Only candles"], answer:0, explanation:"Digital payments and connectivity lower transaction costs and expand markets." },
+      { q: "Which is a common environmental consideration for entrepreneurs?", options:["Sustainable sourcing and waste management","Only profit","Only marketing","Only office design"], answer:0, explanation:"Sustainability practices reduce risk and meet regulatory/consumer expectations." },
+      { q: "Which is a common legal/regulatory risk for businesses?", options:["Non-compliance fines and license revocation","Only higher profits","Only more customers","Only better branding"], answer:0, explanation:"Failure to comply with laws can lead to fines, closure, or reputational damage." },
+      { q: "Which is a common way to protect business data and customer privacy?", options:["Implement basic cybersecurity and data policies","Ignore security","Share passwords publicly","Use no backups"], answer:0, explanation:"Cybersecurity measures and policies protect data and build trust." },
+
+      { q: "Which is a common micro-entrepreneur training need?", options:["Basic bookkeeping and customer service skills","Only advanced quantum physics","Only rocket science","Only astrophysics"], answer:0, explanation:"Practical skills like bookkeeping and customer relations are essential for micro-entrepreneurs." },
+      { q: "Which is a common indicator of business scalability?", options:["Ability to increase revenue faster than costs","Only number of employees","Only office size","Only logo design"], answer:0, explanation:"Scalability means growing revenue without proportional cost increases." },
+      { q: "Which is a common reason to form a cooperative among small producers?", options:["Collective bargaining and shared resources","Only to avoid taxes","Only to hide profits","Only to avoid customers"], answer:0, explanation:"Cooperatives pool resources and improve market access for small producers." },
+      { q: "Which is a common role of trade associations for entrepreneurs?", options:["Advocacy, training, and networking","Only tax collection","Only law enforcement","Only censorship"], answer:0, explanation:"Trade associations support members through advocacy and capacity building." },
+      { q: "Which is a common metric for online businesses?", options:["Conversion rate and average order value (AOV)","Only number of employees","Only office size","Only logo color"], answer:0, explanation:"Conversion rate and AOV measure online sales effectiveness." },
+      { q: "Which is a common approach to customer segmentation?", options:["Segment by demographics, behavior, and needs","Only by hair color","Only by shoe size","Only by office location"], answer:0, explanation:"Segmentation groups customers by meaningful attributes to target offerings." },
+      { q: "Which is a common method to validate pricing?", options:["A/B testing and customer interviews","Only guesswork","Only competitor copying","Only random selection"], answer:0, explanation:"Testing and customer feedback help find acceptable price points." },
+      { q: "Which is a common financial projection horizon for startups?", options:["12–36 months with monthly or quarterly granularity","100 years only","One day only","No projection"], answer:0, explanation:"Short-term projections (1–3 years) are typical for startups to plan cash needs." },
+      { q: "Which is a common reason to keep good inventory records?", options:["Avoid stockouts and reduce holding costs","Only to impress visitors","Only to increase taxes","Only to waste time"], answer:0, explanation:"Accurate inventory records prevent stockouts and optimize working capital." },
+      { q: "Which is a common way to measure customer satisfaction?", options:["Net Promoter Score (NPS) and surveys","Only CEO opinion","Only sales numbers","Only office size"], answer:0, explanation:"NPS and surveys provide direct feedback on customer satisfaction." }
+    ];
+
+    // pad to 100 items by creating variants if needed
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 25 * 60; // 25 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on scaling strategies and investor readiness.";
+      else if (pct>=50) overview += "Good foundation. Review financing options, business planning, and market validation.";
+      else overview += "Work on fundamentals: business models, cash flow, legal requirements, and market research. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 25 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on investor materials and scaling.";
+      else if (pct>=50) msg = "Solid foundation. Drill financial planning and market validation daily.";
+      else msg = "Start with core skills: business planning, cash flow, legal compliance, and customer discovery.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

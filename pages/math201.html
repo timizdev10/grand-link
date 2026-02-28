@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MTH200 / MTH201 CBT — Mathematical Methods I (100 Questions, 30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    pre.math { white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">MTH200 / MTH201 CBT — Mathematical Methods I</h1>
+      <p class="text-slate-600 mt-1">Topics: Advanced integration, sequences & series, Taylor series, multivariable calculus, partial derivatives, extrema & Lagrange multipliers, vectors, matrices, basic ODEs • 100 MCQs • 30 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== MTH200 / MTH201 question bank (core items; will pad to 100 if needed) =====
+    // Topics: integration techniques, improper integrals, sequences & series, Taylor series, multivariable calculus, partial derivatives, gradients, extrema, Lagrange multipliers, vectors, matrices, ODEs.
+    const bank = [
+      { q: "Which substitution is most useful to evaluate \\(\\int x\\sqrt{x^2+1}\\,dx\\)?", options:["u = x^2 + 1","u = x","u = \\sqrt{x^2+1}","u = 1/x"], answer:0, explanation:"Let u = x^2+1, then du = 2x dx; substitution simplifies the integral." },
+      { q: "The integral \\(\\int_1^{\\infty} \\frac{1}{x^2}\\,dx\\) is:", options:["Convergent","Divergent","Oscillatory","Undefined"], answer:0, explanation:"\\(\\int_1^{\\infty} x^{-2} dx = 1\\) converges (p>1)." },
+      { q: "Which method is best for \\(\\int e^x\\sin x\\,dx\\)?", options:["Integration by parts twice","Substitution u = e^x","Partial fractions","Trigonometric substitution"], answer:0, explanation:"Integration by parts twice yields a solvable equation for the integral." },
+      { q: "The series \\(\\sum_{n=1}^{\\infty} \\frac{1}{n}\\) is:", options:["Divergent (harmonic)","Convergent","Absolutely convergent","Conditionally convergent"], answer:0, explanation:"Harmonic series diverges." },
+      { q: "Radius of convergence of the power series \\(\\sum_{n=0}^{\\infty} x^n\\) is:", options:["1","0","\\infty","Depends on n"], answer:0, explanation:"Geometric series converges for |x|<1, so radius = 1." },
+
+      { q: "Taylor series of \\(e^x\\) about 0 (Maclaurin) begins with:", options:["1 + x + x^2/2! + ...","1 - x + x^2 - ...","x + x^2 + ...","Only finite terms"], answer:0, explanation:"Maclaurin series for e^x is \\(\\sum_{n=0}^\\infty x^n/n!\\)." },
+      { q: "Which test is appropriate to determine convergence of \\(\\sum a_n\\) when \\(a_n\\) alternates and decreases to 0?", options:["Alternating series test (Leibniz)","Ratio test only","Root test only","Comparison to harmonic"], answer:0, explanation:"Alternating series test applies when terms decrease to zero." },
+      { q: "If \\(f(x,y)=x^2y + 3y\\), then \\(\\partial f/\\partial x\\) equals:", options:["2xy","x^2 + 3","2x + 3y","3y^2"], answer:0, explanation:"Differentiate w.r.t x treating y constant: 2xy." },
+      { q: "Directional derivative of f at a point in direction of unit vector u is given by:", options:["\\(\\nabla f \\cdot u\\)","\\(\\nabla f \\times u\\)","\\(f(u)\\)","\\(\\partial f/\\partial x\\) only"], answer:0, explanation:"Directional derivative = gradient dot unit direction." },
+      { q: "Gradient vector \\(\\nabla f\\) points in the direction of:", options:["Maximum rate of increase of f","Minimum rate of increase","Zero change","Negative gradient"], answer:0, explanation:"Gradient points toward steepest ascent." },
+
+      { q: "For function f(x,y), a critical point occurs where:", options:["Both partial derivatives are zero or undefined","Only one partial is zero","Function is undefined","Gradient is nonzero"], answer:0, explanation:"Critical points satisfy \\(f_x=0\\) and \\(f_y=0\\) or where derivatives fail." },
+      { q: "Second derivative test for functions of two variables uses:", options:["Hessian determinant","Only f_xx","Only f_xy","Only gradient"], answer:0, explanation:"Hessian (D = f_xx f_yy - f_xy^2) classifies critical points." },
+      { q: "Lagrange multipliers are used to:", options:["Find extrema subject to constraints","Solve ODEs","Integrate rational functions","Compute determinants"], answer:0, explanation:"Lagrange multipliers handle constrained optimization problems." },
+      { q: "Solve: gradient of f(x,y)=x^2+y^2 subject to x+y=1 gives constrained minimum at:", options:["(1/2,1/2)","(1,0)","(0,1)","(0,0)"], answer:0, explanation:"Symmetry and constraint yield x=y=1/2 minimizing sum of squares." },
+      { q: "Dot product of vectors a and b equals:", options:["|a||b|cosθ","|a||b|sinθ","a × b","a + b"], answer:0, explanation:"Dot product = product of magnitudes times cosine of angle." },
+
+      { q: "Cross product a × b is a vector orthogonal to:", options:["Both a and b","Only a","Only b","Neither"], answer:0, explanation:"Cross product is perpendicular to both input vectors in 3D." },
+      { q: "Equation of a plane through point P with normal n is:", options:["n·(r - r0) = 0","r = r0 only","n × r = 0","r·r = 0"], answer:0, explanation:"Plane equation uses normal dot (position - reference) = 0." },
+      { q: "Which method solves a 2×2 linear system efficiently?", options:["Gaussian elimination","Integration by parts","Taylor expansion","Lagrange multipliers"], answer:0, explanation:"Gaussian elimination reduces systems to triangular form for back-substitution." },
+      { q: "Determinant of a 2×2 matrix [[a,b],[c,d]] is:", options:["ad - bc","a + d","ac + bd","ab + cd"], answer:0, explanation:"Determinant formula for 2×2 is ad - bc." },
+      { q: "A matrix is invertible if and only if its determinant is:", options:["Nonzero","Zero","Negative only","Positive only"], answer:0, explanation:"Nonzero determinant implies invertibility." },
+
+      { q: "Solve the ODE: dy/dx = ky has general solution:", options:["y = Ce^{kx}","y = Cx^k","y = kx + C","y = C ln x"], answer:0, explanation:"Separable ODE yields exponential solution y = Ce^{kx}." },
+      { q: "A first-order linear ODE has form:", options:["dy/dx + P(x)y = Q(x)","d^2y/dx^2 + y = 0 only","y' = y^2 only","No derivatives"], answer:0, explanation:"Standard linear first-order form is y' + P(x)y = Q(x)." },
+      { q: "Which integral technique is appropriate for \\(\\int \\frac{1}{x^2+1} dx\\)?", options:["Trigonometric substitution or recognition (arctan)","Partial fractions only","Integration by parts","No method"], answer:0, explanation:"Integral equals arctan(x) + C." },
+      { q: "Partial fraction decomposition applies to integrals of:", options:["Rational functions","Trigonometric integrals only","Exponential only","Logarithmic only"], answer:0, explanation:"Rational functions can be decomposed into simpler fractions for integration." },
+      { q: "Which substitution helps evaluate \\(\\int \\frac{dx}{\\sqrt{a^2 - x^2}}\\)?", options:["x = a sin θ","x = a cosh u","x = 1/t","x = a + t"], answer:0, explanation:"x = a sin θ transforms sqrt(a^2 - x^2) to a cos θ." },
+
+      { q: "The Maclaurin series for sin x begins with:", options:["x - x^3/3! + x^5/5!","1 + x + x^2/2!","cos x only","No series"], answer:0, explanation:"sin x = x - x^3/3! + x^5/5! - ... ." },
+      { q: "Which test uses limit of |a_{n+1}/a_n| to determine series convergence?", options:["Ratio test","Root test","Comparison test","Integral test"], answer:0, explanation:"Ratio test examines limit of successive term ratios." },
+      { q: "Improper integral \\(\\int_0^1 x^{-1/2} dx\\) equals:", options:["2","1","0","Divergent"], answer:0, explanation:"Integral equals [2 x^{1/2}]_0^1 = 2." },
+      { q: "Evaluate \\(\\int_0^{\\pi} \\sin x\\,dx\\).", options:["2","0","1","-2"], answer:0, explanation:"Integral of sin over 0 to π is 2." },
+      { q: "Which is a necessary condition for a function to have a Taylor series equal to the function?", options:["Function must be analytic at the point","Function must be continuous only","Function must be bounded only","No condition"], answer:0, explanation:"Analyticity ensures Taylor series converges to the function in a neighborhood." },
+
+      { q: "If f(x,y) = x^3 + y^3 - 3xy, the point (0,0) is a:", options:["Saddle point","Local min","Local max","Not a critical point"], answer:0, explanation:"Mixed signs in second derivatives indicate saddle behavior at origin." },
+      { q: "The Jacobian determinant is used when changing variables in:", options:["Multiple integrals","Single integrals only","Series tests only","ODE solving only"], answer:0, explanation:"Jacobian accounts for area/volume scaling in variable change." },
+      { q: "Which expression is the total differential of z = f(x,y)?", options:["dz = f_x dx + f_y dy","dz = f dx only","dz = f dy only","dz = 0"], answer:0, explanation:"Total differential sums partial derivatives times differentials." },
+      { q: "A level curve of f(x,y) is the set where:", options:["f(x,y) = constant","Gradient is zero","x = constant only","y = constant only"], answer:0, explanation:"Level curves are loci of constant function value." },
+      { q: "Which is true about conservative vector fields F = ∇φ?", options:["Line integrals are path-independent","They always have nonzero curl","They are not gradients","They are discontinuous"], answer:0, explanation:"Conservative fields have path-independent integrals and zero curl in simply connected domains." },
+
+      { q: "Which method finds eigenvalues of a matrix A?", options:["Solve det(A - λI) = 0","Compute inverse only","Row-reduce to identity","Compute trace only"], answer:0, explanation:"Characteristic polynomial det(A - λI) yields eigenvalues." },
+      { q: "If two vectors are linearly dependent, then:", options:["One is a scalar multiple of the other","They are orthogonal","They form a basis","They are zero only"], answer:0, explanation:"Linear dependence in 2D implies scalar multiple relation." },
+      { q: "Rank of a matrix equals:", options:["Number of linearly independent rows (or columns)","Number of zero rows","Determinant value","Number of columns only"], answer:0, explanation:"Rank counts independent rows/columns." },
+      { q: "Which ODE is second-order linear with constant coefficients?", options:["y'' + 3y' + 2y = 0","y' = y^2","y = sin x only","No derivatives"], answer:0, explanation:"Form y'' + ay' + by = 0 is linear constant-coefficient second-order." },
+      { q: "General solution of y'' - y = 0 is:", options:["C1 e^x + C2 e^{-x}","C1 cos x + C2 sin x","C1 x + C2","No solution"], answer:0, explanation:"Characteristic r^2 - 1 = 0 gives r = ±1, so exponentials." },
+
+      { q: "Which integral equals area under curve y = f(x) from a to b?", options:["\\(\\int_a^b f(x) dx\\)","f(b) - f(a) only","Derivative at a only","Sum of values only"], answer:0, explanation:"Definite integral computes net area between curve and x-axis." },
+      { q: "Mean Value Theorem requires function to be:", options:["Continuous on [a,b] and differentiable on (a,b)","Only differentiable on [a,b]","Only continuous at endpoints","Only integrable"], answer:0, explanation:"MVT conditions: continuity on closed interval and differentiability inside." },
+      { q: "If a power series converges at x = R, it also converges absolutely for:", options:["|x| < R","|x| > R","|x| = R only","No relation"], answer:0, explanation:"Inside radius of convergence series converges absolutely." },
+      { q: "Which substitution simplifies \\(\\int \\frac{dx}{x\\ln x}\\)?", options:["u = ln x","u = x","u = 1/x","u = ln(ln x)"], answer:0, explanation:"Let u = ln x, then du = dx/x, integral becomes ∫ du/u." },
+      { q: "Which is a solution method for nonhomogeneous linear ODEs?", options:["Method of undetermined coefficients or variation of parameters","Separation only","Partial fractions only","No method"], answer:0, explanation:"These methods construct particular solutions for nonhomogeneous terms." },
+
+      { q: "Which is true about uniform convergence of series of functions?", options:["Uniform convergence allows termwise integration","Pointwise convergence may not allow termwise integration","Uniform convergence is weaker than pointwise","No relation"], answer:0, explanation:"Uniform convergence permits interchange of limit and integral/derivative under conditions." },
+      { q: "Which is the gradient of f(x,y,z) = x y z at (1,1,1)?", options:["(yz, xz, xy) evaluated → (1,1,1)","(x,y,z)","(0,0,0)","(1,2,3)"], answer:0, explanation:"Gradient components are partials: (yz, xz, xy) → (1,1,1)." },
+      { q: "Which is the line integral of F·dr around closed curve for conservative F in simply connected region?", options:["0","Nonzero always","Undefined","Infinite"], answer:0, explanation:"Conservative fields have zero circulation around closed loops." },
+      { q: "Which is the Taylor polynomial of degree 2 for f(x)=ln(1+x) at 0?", options:["x - x^2/2","x + x^2/2","1 + x + x^2","No polynomial"], answer:0, explanation:"Maclaurin: ln(1+x)= x - x^2/2 + ... ." },
+      { q: "Which is the integral test for series convergence based on?", options:["Comparison of series to improper integral","Ratio of successive terms only","Alternating signs only","Root test only"], answer:0, explanation:"Integral test compares series to corresponding improper integral." },
+
+      { q: "Which is a necessary condition for absolute convergence?", options:["Sum of absolute values converges","Original series converges only","Alternating series converges only","No condition"], answer:0, explanation:"Absolute convergence means ∑|a_n| converges." },
+      { q: "Which is the Laplace transform of 1 (constant)?", options:["1/s","s","e^s","0"], answer:0, explanation:"Laplace of 1 is 1/s for Re(s)>0." },
+      { q: "Which is a property of orthogonal vectors?", options:["Dot product zero","Cross product zero only","Same direction","Parallel"], answer:0, explanation:"Orthogonality implies dot product equals zero." },
+      { q: "Which is the solution space dimension of homogeneous system with 3 unknowns and rank 2?", options:["1","0","2","3"], answer:0, explanation:"Dimension = n - rank = 3 - 2 = 1." },
+      { q: "Which is the integral of sec^2 x dx?", options:["tan x + C","sec x + C","sin x + C","cos x + C"], answer:0, explanation:"Derivative of tan x is sec^2 x." }
+    ];
+
+    // pad to 100 items by creating variants if needed
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div class="math">${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on deeper problem solving and proofs.";
+      else if (pct>=50) overview += "Good foundation. Review integration techniques, series tests, and multivariable derivatives.";
+      else overview += "Work on fundamentals: substitution, integration by parts, series convergence tests, and partial derivatives. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 30 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced problem solving and proofs.";
+      else if (pct>=50) msg = "Solid foundation. Drill integration techniques and series tests daily.";
+      else msg = "Start with core skills: substitution, integration by parts, series convergence tests, and partial derivatives.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

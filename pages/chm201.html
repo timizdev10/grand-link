@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CHM201 — Advanced Chemistry CBT (100 Q, 30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+    .math { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; }
+    .passage { font-style:italic; color:#334155; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">CHM201 — Advanced Intermediate Chemistry CBT</h1>
+      <p class="text-slate-600 mt-1">Topics: thermodynamics, kinetics, equilibria, electrochemistry, coordination chemistry, spectroscopy, analytical methods, organic mechanisms, stereochemistry, and lab practice • 100 MCQs • 30 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== CHM201 question bank (core items; padded to 100) =====
+    const bank = [
+      // Thermodynamics & phase equilibria
+      { q: "Which thermodynamic function determines spontaneity at constant T and P?", options:["Gibbs free energy (ΔG)","Enthalpy (ΔH)","Entropy (ΔS)","Internal energy (ΔU)"], answer:0, explanation:"ΔG < 0 indicates spontaneity at constant temperature and pressure." },
+      { q: "Clausius–Clapeyron equation relates which two variables for phase change?", options:["Vapor pressure and temperature","Entropy and enthalpy only","Volume and internal energy","Pressure and internal energy"], answer:0, explanation:"Clausius–Clapeyron links vapor pressure change with temperature and enthalpy of vaporization." },
+      { q: "Chemical potential is best described as:", options:["Partial molar Gibbs energy","Total internal energy","Entropy per mole","Heat capacity"], answer:0, explanation:"Chemical potential μ is the partial molar Gibbs free energy and drives mass transfer." },
+      { q: "A positive ΔH and positive ΔS reaction becomes spontaneous at:", options:["High temperatures","Low temperatures","Any temperature","Never"], answer:0, explanation:"ΔG = ΔH - TΔS; with both positive, increasing T can make ΔG negative." },
+      { q: "Phase diagram triple point indicates:", options:["All three phases coexist in equilibrium","Only solid and liquid coexist","Only gas exists","Critical point"], answer:0, explanation:"Triple point is the unique T and P where solid, liquid, and gas coexist." },
+
+      // Kinetics & mechanisms
+      { q: "The Arrhenius equation relates rate constant k to:", options:["Activation energy and temperature","Equilibrium constant only","Concentration only","Pressure only"], answer:0, explanation:"k = A e^{-Ea/RT} shows exponential dependence on temperature and Ea." },
+      { q: "A rate law rate = k[A]^2 indicates which order in A?", options:["Second order in A","First order","Zero order","Third order"], answer:0, explanation:"Exponent 2 on [A] means second order with respect to A." },
+      { q: "The steady-state approximation assumes:", options:["Concentration of reactive intermediates is approximately constant","Reactants are in excess","Products are negligible","Temperature constant only"], answer:0, explanation:"Steady-state sets d[intermediate]/dt ≈ 0 to simplify mechanism analysis." },
+      { q: "A reaction mechanism with a fast pre-equilibrium step followed by a slow step often yields:", options:["Rate law derived using equilibrium expression for pre-equilibrium","Rate law equal to stoichiometry","No rate dependence on intermediates","Instantaneous completion"], answer:0, explanation:"Pre-equilibrium allows expressing intermediate concentration via equilibrium constant." },
+      { q: "Catalysis increases reaction rate by:", options:["Lowering activation energy","Raising ΔG°","Changing stoichiometry","Altering equilibrium constant"], answer:0, explanation:"Catalysts provide alternative pathways with lower Ea; they do not change ΔG°." },
+
+      // Solution chemistry & colligative properties
+      { q: "Activity coefficients account for:", options:["Nonideal solution behavior","Ideal gas behavior only","Reaction kinetics only","Instrumental error"], answer:0, explanation:"Activity coefficients correct concentrations for nonideal interactions in solutions." },
+      { q: "Osmotic pressure π for dilute solutions is given by:", options:["π = cRT (van't Hoff)","π = PV only","π = n/V only","π = ΔG only"], answer:0, explanation:"Van't Hoff relation π = cRT (for ideal dilute solutions) links osmotic pressure to concentration." },
+      { q: "Boiling point elevation depends on:", options:["Number of solute particles (van't Hoff factor)","Solute color only","Solute odor only","Solvent viscosity only"], answer:0, explanation:"Colligative properties depend on particle count, not identity." },
+      { q: "Raoult's law applies best to:", options:["Ideal solutions of similar components","Strongly interacting solutes only","Ionic solutions only","Gaseous mixtures only"], answer:0, explanation:"Raoult's law holds when components behave ideally and interactions are similar." },
+      { q: "A positive deviation from Raoult's law indicates:", options:["Weaker interactions between unlike molecules","Stronger interactions","No vapor pressure change","Complete immiscibility"], answer:0, explanation:"Positive deviation means unlike interactions are weaker, raising vapor pressure." },
+
+      // Electrochemistry & corrosion
+      { q: "Nernst equation adjusts cell potential for:", options:["Nonstandard concentrations and temperature","Only standard conditions","Only pressure","Only pH"], answer:0, explanation:"E = E° - (RT/nF) ln Q accounts for reaction quotient Q and T." },
+      { q: "In a galvanic cell, oxidation occurs at the:", options:["Anode (negative electrode)","Cathode (positive electrode)","Salt bridge only","External wire only"], answer:0, explanation:"Anode is where oxidation occurs; electrons flow from anode to cathode." },
+      { q: "Standard hydrogen electrode (SHE) has assigned potential of:", options:["0.00 V","1.00 V","-0.76 V","0.5 V"], answer:0, explanation:"SHE is the reference electrode defined as 0.00 V under standard conditions." },
+      { q: "Corrosion of iron in presence of oxygen and water is accelerated by:", options:["Electrochemical cells and electrolyte presence","Dry air only","Vacuum","Pure water without ions"], answer:0, explanation:"Electrolytes and oxygen enable electrochemical corrosion processes." },
+      { q: "Faraday's laws relate amount of substance produced at an electrode to:", options:["Charge passed (Q) and number of electrons (n)","Temperature only","Pressure only","Time only"], answer:0, explanation:"Mass deposited ∝ total charge passed divided by nF (Faraday constant)." },
+
+      // Coordination & inorganic chemistry
+      { q: "Ligands that bind through multiple donor atoms are called:", options:["Polydentate (e.g., bidentate)","Monodentate","Ambidentate only","Noncoordinating"], answer:0, explanation:"Polydentate ligands (chelate) bind through two or more donor atoms." },
+      { q: "Crystal field splitting in octahedral complexes separates d-orbitals into:", options:["t2g and eg sets","s and p only","d and f only","No splitting"], answer:0, explanation:"Octahedral fields split d-orbitals into lower-energy t2g and higher-energy eg." },
+      { q: "A strong-field ligand tends to produce:", options:["Low-spin complexes (large Δ)","High-spin complexes (small Δ)","No complexes","Only ionic solids"], answer:0, explanation:"Strong-field ligands increase Δ, favoring low-spin electron configurations." },
+      { q: "Chelate effect increases complex stability because:", options:["Entropy gain on binding multiple sites","Enthalpy loss only","Ligands are weaker","No effect"], answer:0, explanation:"Chelation often increases stability due to favorable entropy and multidentate binding." },
+      { q: "Ligand exchange mechanisms in octahedral complexes often proceed via:", options:["Associative or dissociative pathways depending on metal and ligand","Only radical pathways","Only photochemical pathways","No exchange"], answer:0, explanation:"Mechanism depends on metal center, ligand lability, and electronic factors." },
+
+      // Spectroscopy & instrumental methods
+      { q: "IR spectroscopy identifies functional groups by:", options:["Characteristic vibrational frequencies","Mass-to-charge ratio","Nuclear spin only","Chromatographic retention"], answer:0, explanation:"IR absorptions correspond to bond vibrations characteristic of functional groups." },
+      { q: "UV–Vis spectroscopy is most sensitive to:", options:["Conjugated π-systems and electronic transitions","Alkanes only","Ionic salts only","NMR-active nuclei"], answer:0, explanation:"Conjugated systems show strong π→π* or n→π* absorptions in UV–Vis." },
+      { q: "1H NMR chemical shift depends primarily on:", options:["Electronic environment (shielding) of protons","Molecular weight only","Boiling point only","Color only"], answer:0, explanation:"Shielding by electrons shifts resonance frequency, giving chemical shift information." },
+      { q: "Mass spectrometry provides:", options:["Molecular mass and fragmentation pattern","pH only","Viscosity only","Color only"], answer:0, explanation:"MS yields m/z values for molecular ions and fragments useful for structure elucidation." },
+      { q: "HPLC is preferred over GC for:", options:["Nonvolatile or thermally labile compounds","Volatile gases only","Metals only","Solid metals only"], answer:0, explanation:"HPLC handles analytes that cannot be vaporized for GC analysis." },
+
+      // Acid–base advanced & buffers
+      { q: "For a polyprotic acid, successive pKa values are:", options:["Increasing (pKa1 < pKa2 < ... typically)","All equal","Decreasing only","Unrelated"], answer:0, explanation:"Each deprotonation is generally harder, giving larger pKa values." },
+      { q: "Buffer capacity is highest when pH is near:", options:["pKa of the buffering acid","pH 0 only","pH 14 only","pH 7 only"], answer:0, explanation:"Maximum buffering occurs when pH ≈ pKa (equal acid and conjugate base)." },
+      { q: "Titration of a weak acid with strong base shows equivalence pH:", options:["Greater than 7","Equal to 7","Less than 7","Undefined"], answer:0, explanation:"Conjugate base hydrolysis makes equivalence pH > 7." },
+      { q: "Henderson–Hasselbalch equation is used to:", options:["Estimate buffer pH from pKa and ratio [A⁻]/[HA]","Calculate rate constants only","Compute ΔG only","Measure absorbance"], answer:0, explanation:"pH = pKa + log([A⁻]/[HA]) approximates buffer pH." },
+      { q: "In a mixture of weak acids, pH is influenced most by:", options:["The acid with the largest concentration and lowest pKa near pH","Only the strongest acid always","Only the weakest acid","Only ionic strength"], answer:0, explanation:"Species with pKa near the solution pH and higher concentration dominate buffer behavior." },
+
+      // Analytical chemistry & error analysis
+      { q: "Limit of detection (LOD) refers to:", options:["Lowest analyte level reliably distinguished from blank","Highest concentration measurable","Exact concentration only","No relation to noise"], answer:0, explanation:"LOD is the smallest signal distinguishable from background noise with confidence." },
+      { q: "Standard addition method corrects for:", options:["Matrix effects in complex samples","Instrument calibration only","pH only","Temperature only"], answer:0, explanation:"Standard additions compensate for sample matrix that affects signal response." },
+      { q: "Calibration curve linearity is assessed by:", options:["Correlation coefficient (R²) and residuals","Only slope sign","Only intercept","Only sample color"], answer:0, explanation:"R² and residual analysis indicate how well data fit a linear model." },
+      { q: "Precision differs from accuracy in that precision measures:", options:["Reproducibility (scatter) of repeated measurements","Closeness to true value","Only systematic error","Only random guess"], answer:0, explanation:"Precision reflects variability; accuracy reflects closeness to true value." },
+      { q: "When combining independent uncertainties, the correct method is to:", options:["Add in quadrature (square root of sum of squares)","Add absolute uncertainties directly","Take the larger only","Ignore uncertainties"], answer:0, explanation:"Independent uncertainties combine by root-sum-square to reflect propagation." },
+
+      // Organic mechanisms & stereochemistry
+      { q: "SN2 reactions proceed with:", options:["Backside attack and inversion of configuration","Carbocation intermediate and racemization","No stereochemical change","Only radical intermediates"], answer:0, explanation:"SN2 is concerted backside attack causing Walden inversion." },
+      { q: "SN1 reactions typically give:", options:["Carbocation intermediate and racemization","Concerted substitution only","No reaction","Only elimination"], answer:0, explanation:"SN1 forms planar carbocations leading to racemic mixtures if chiral center involved." },
+      { q: "E2 elimination requires:", options:["Base, β-hydrogen, and antiperiplanar geometry","Only acid catalyst","Only heat without base","No hydrogen"], answer:0, explanation:"E2 is concerted and stereochemistry (antiperiplanar) matters for elimination." },
+      { q: "Stereoisomers that are not mirror images are called:", options:["Diastereomers","Enantiomers","Conformers","Identical"], answer:0, explanation:"Diastereomers have different physical properties and are not mirror images." },
+      { q: "A meso compound is:", options:["Achiral despite stereocenters due to internal symmetry","Always chiral","A racemate only","Only conformer"], answer:0, explanation:"Meso molecules have stereocenters but an internal plane of symmetry making them achiral." },
+
+      // Spectroscopic interpretation & structure
+      { q: "A strong IR absorption near 1700 cm⁻¹ typically indicates:", options:["Carbonyl (C=O) group","O–H stretch only","C–H stretch only","N–H bend only"], answer:0, explanation:"C=O stretching vibrations appear near 1700 cm⁻¹ in IR spectra." },
+      { q: "In 1H NMR, a triplet splitting pattern often indicates:", options:["Adjacent CH2 group (n+1 rule)","No neighbors","Aromatic protons only","Only exchangeable protons"], answer:0, explanation:"n+1 rule: two neighboring equivalent protons give a triplet." },
+      { q: "Mass spectrometry molecular ion peak (M⁺) gives information about:", options:["Molecular weight of the compound","pH only","Boiling point only","Color only"], answer:0, explanation:"M⁺ corresponds to the intact ionized molecule, indicating molecular mass." },
+      { q: "UV–Vis λmax shifts to longer wavelength (bathochromic) when:", options:["Conjugation increases","Conjugation decreases","Solvent polarity irrelevant","Only temperature changes"], answer:0, explanation:"Extended conjugation lowers energy gap, shifting absorption to longer wavelengths." },
+      { q: "DEPT-135 NMR experiment distinguishes:", options:["CH and CH3 (positive) vs CH2 (negative) signals","Only carbonyls","Only aromatic protons","Only solvent peaks"], answer:0, explanation:"DEPT-135 shows CH/CH3 positive and CH2 negative, aiding carbon type assignment." },
+
+      // Advanced equilibrium & thermochemistry problems
+      { q: "Van't Hoff equation relates change in ln K to:", options:["ΔH° and temperature (d ln K/dT = ΔH°/RT²)","ΔS only","ΔG only","Pressure only"], answer:0, explanation:"Van't Hoff shows how equilibrium constant varies with temperature and enthalpy change." },
+      { q: "For an endothermic reaction, increasing temperature will:", options:["Increase equilibrium constant (favor products)","Decrease K","No change","Always produce heat"], answer:0, explanation:"Endothermic reactions (ΔH>0) shift toward products with higher T, increasing K." },
+      { q: "Standard molar entropy generally increases with:", options:["Molecular complexity and number of atoms","Only mass","Only density","Only color"], answer:0, explanation:"More atoms and degrees of freedom typically increase standard molar entropy." },
+      { q: "Hess's law allows calculation of ΔH for a reaction by:", options:["Summing enthalpies of steps to form overall reaction","Measuring rate only","Measuring pH only","Only calorimetry"], answer:0, explanation:"Hess's law uses additive property of enthalpy changes independent of path." },
+      { q: "A negative ΔG° corresponds to an equilibrium constant K that is:", options:["Greater than 1","Less than 1","Equal to 0","Undefined"], answer:0, explanation:"ΔG° = -RT ln K; negative ΔG° → ln K positive → K > 1." },
+
+      // Instrumental & analytical practice
+      { q: "Limit of quantitation (LOQ) differs from LOD by being:", options:["Higher and reliably quantifiable with acceptable precision","Lower than LOD","Same as LOD","Only theoretical"], answer:0, explanation:"LOQ is the lowest level that can be quantified with acceptable accuracy and precision." },
+      { q: "Internal standard method improves accuracy by:", options:["Correcting for sample loss and instrument variability","Changing analyte chemistry","Altering pH only","Only for gases"], answer:0, explanation:"Internal standards compensate for variations in sample prep and instrument response." },
+      { q: "A calibration blank contains:", options:["All reagents except analyte to measure background signal","Highest analyte concentration only","Only solvent color","Only buffer"], answer:0, explanation:"Blank measures baseline signal from reagents and solvent for subtraction." },
+      { q: "Signal-to-noise ratio improvement by averaging N scans increases roughly as:", options:["√N","N","1/N","N²"], answer:0, explanation:"Averaging independent scans improves S/N by square root of number of scans." },
+      { q: "In titrations, endpoint differs from equivalence point because endpoint is:", options:["Observed change (indicator), may slightly differ from true equivalence","Always identical","Only theoretical","Only for redox titrations"], answer:0, explanation:"Endpoint is practical observation; equivalence is stoichiometric point." },
+
+      // Organic transformations & reagents
+      { q: "Hydroboration–oxidation of an alkene yields alcohol with:", options:["Anti-Markovnikov regiochemistry and syn addition","Markovnikov only","Radical substitution only","No addition"], answer:0, explanation:"Hydroboration–oxidation gives anti-Markovnikov alcohols with syn stereochemistry." },
+      { q: "Wittig reaction converts carbonyls to alkenes using:", options:["Phosphonium ylides","Grignard reagents only","Hydride donors only","Peroxides only"], answer:0, explanation:"Wittig reagents (ylides) react with carbonyls to form alkenes." },
+      { q: "A protecting group for alcohols commonly used is:", options:["TBDMS (silyl ether) or acetyl (Ac) groups","Hydroxyl radical","Peroxide only","No protection"], answer:0, explanation:"Silyl ethers and esters protect alcohols during multi-step syntheses." },
+      { q: "Stereoselective reactions favor formation of:", options:["One stereoisomer over others due to reagent or substrate control","All stereoisomers equally","Only racemates","Only achiral products"], answer:0, explanation:"Stereoselectivity arises from steric or electronic biases in transition states." },
+      { q: "Enantioselective catalysis produces:", options:["Predominantly one enantiomer using chiral catalysts","Equal enantiomers always","Only racemates","Only meso compounds"], answer:0, explanation:"Chiral catalysts induce asymmetric induction to favor one enantiomer." },
+
+      // Environmental & green chemistry concepts
+      { q: "Green chemistry principle aims to:", options:["Minimize waste and use safer reagents","Maximize hazardous byproducts","Ignore energy use","Only focus on cost"], answer:0, explanation:"Green chemistry emphasizes waste prevention, safer chemicals, and energy efficiency." },
+      { q: "Biodegradability of a chemical depends on:", options:["Molecular structure and environmental conditions","Only pH","Only color","Only boiling point"], answer:0, explanation:"Structure (functional groups) and environment determine biodegradation rates." },
+      { q: "Life-cycle assessment (LCA) evaluates:", options:["Environmental impacts from production to disposal","Only production stage","Only disposal stage","Only transport"], answer:0, explanation:"LCA considers cradle-to-grave impacts across a product's life." },
+      { q: "Atom economy measures:", options:["Fraction of reactant atoms incorporated into desired product","Only yield","Only purity","Only cost"], answer:0, explanation:"High atom economy indicates efficient use of atoms with minimal waste." },
+      { q: "Which solvent property is preferred for greener processes?", options:["Low toxicity and high recyclability","High toxicity only","Nonrecyclable only","Only colorless"], answer:0, explanation:"Green solvents are chosen for low hazard and recyclability." },
+
+      // Lab practice & safety
+      { q: "When disposing chemical waste, the correct first step is to:", options:["Consult institutional waste guidelines and segregate by class","Pour down sink always","Mix all wastes together","Burn in open air"], answer:0, explanation:"Follow institutional protocols to segregate and label chemical waste properly." },
+      { q: "Proper PPE for handling corrosive acids includes:", options:["Acid-resistant gloves, goggles, lab coat, and face shield if needed","Only gloves sometimes","No PPE","Only apron"], answer:0, explanation:"Appropriate PPE protects against splashes and exposure." },
+      { q: "When a chemical spill occurs, you should first:", options:["Alert others and follow spill response procedures","Ignore it","Smell it to identify","Mix with other chemicals"], answer:0, explanation:"Safety protocols require alerting, evacuating if needed, and following response steps." },
+      { q: "Calibration of volumetric glassware should be performed:", options:["At the temperature specified on the glassware (usually 20°C)","At any random temperature","Only once in lifetime","Never"], answer:0, explanation:"Calibration depends on temperature because volume varies with thermal expansion." },
+      { q: "Good laboratory record-keeping includes:", options:["Clear, dated entries with units, conditions, and observations","Only final results","Only verbal notes","Only photos"], answer:0, explanation:"Complete records ensure reproducibility and traceability of experiments." }
+    ];
+
+    // pad to 100 items by creating variants if needed
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div class="math">${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on advanced problem solving and instrumental interpretation.";
+      else if (pct>=50) overview += "Good foundation. Review thermodynamics, kinetics, spectroscopy, and reaction mechanisms.";
+      else overview += "Work on fundamentals: equilibrium concepts, rate laws, acid–base chemistry, and lab techniques. Short, focused practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 30 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — focus on advanced instrumental analysis and mechanism practice.";
+      else if (pct>=50) msg = "Solid foundation. Drill thermodynamics, kinetics, and spectroscopy daily.";
+      else msg = "Start with core skills: equilibrium, rate laws, acid–base chemistry, and safe lab technique.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>
