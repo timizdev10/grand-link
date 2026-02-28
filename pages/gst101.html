@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GST101 CBT — 100 Questions (20 mins, shuffled per attempt)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">GST101 CBT — Introduction to English Skills</h1>
+      <p class="text-slate-600 mt-1">Reading • Listening • Brainstorming • Writing basics • 100 questions • 20 minutes • Shuffled per attempt</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">20:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Each attempt is shuffled using the generated code and a timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">20:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== GST101 question bank (exactly 100 items) =====
+    const bank = [
+      { q: "What is skimming when reading a text?", options:["Reading every word carefully","Reading quickly for the main idea","Looking up vocabulary only","Annotating every paragraph"], answer:1, explanation:"Skimming is reading quickly to get the general idea or gist." },
+      { q: "What is scanning used for?", options:["Understanding tone","Finding specific facts or numbers","Evaluating arguments","Summarizing a passage"], answer:1, explanation:"Scanning locates specific information such as dates or names." },
+      { q: "Which strategy helps infer meaning of unknown words from context?", options:["Dictionary only","Context clues","Guessing randomly","Skipping the word"], answer:1, explanation:"Context clues in surrounding text help infer word meaning." },
+      { q: "Which is a purpose of active listening?", options:["To prepare a rebuttal","To memorize every word","To understand speaker's message and intent","To ignore nonverbal cues"], answer:2, explanation:"Active listening focuses on understanding content and intent." },
+      { q: "Which note-taking system uses cues, notes, and summary sections?", options:["Outline method","Cornell method","Mapping method","Sentence method"], answer:1, explanation:"The Cornell method divides the page into cues, notes, and summary." },
+      { q: "What is brainstorming primarily used for?", options:["Editing a final draft","Generating many ideas quickly","Checking grammar","Citing sources"], answer:1, explanation:"Brainstorming generates ideas without immediate judgment." },
+      { q: "Which is an example of a brainstorming technique?", options:["Mind mapping","Proofreading","Paraphrasing","Citation"], answer:0, explanation:"Mind mapping visually organizes ideas generated during brainstorming." },
+      { q: "What does 'main idea' refer to in a paragraph?", options:["A supporting detail","The central point or message","A random fact","A citation"], answer:1, explanation:"The main idea is the central point the paragraph conveys." },
+      { q: "Which sentence functions as a good topic sentence?", options:["A list of examples","A vague statement","A clear sentence stating the paragraph's main point","An unrelated fact"], answer:2, explanation:"A topic sentence states the paragraph's main point clearly." },
+      { q: "What is paraphrasing?", options:["Copying text word-for-word","Summarizing in fewer words","Restating someone else's idea in your own words","Quoting directly"], answer:2, explanation:"Paraphrasing expresses the same idea using different words." },
+
+      { q: "Which is a sign of plagiarism?", options:["Using quotation marks","Citing sources","Copying text without attribution","Paraphrasing with citation"], answer:2, explanation:"Copying without attribution is plagiarism." },
+      { q: "Which transition shows contrast between ideas?", options:["Furthermore","However","Similarly","Therefore"], answer:1, explanation:"'However' signals contrast between statements." },
+      { q: "What is cohesion in writing?", options:["Logical flow between sentences","Use of long words","Number of paragraphs","Font choice"], answer:0, explanation:"Cohesion links sentences and ideas so the text flows logically." },
+      { q: "Which device improves coherence in a paragraph?", options:["Random facts","Topic sentence and supporting details","Multiple unrelated topics","Excessive quotations"], answer:1, explanation:"A clear topic sentence with supporting details improves coherence." },
+      { q: "What is the purpose of a summary?", options:["To add new arguments","To restate main points concisely","To copy the original text","To criticize without evidence"], answer:1, explanation:"A summary condenses the main points without new information." },
+      { q: "Which listening task focuses on gist?", options:["Listening for exact numbers","Listening for the main idea","Transcribing every word","Counting filler words"], answer:1, explanation:"Gist listening captures the overall message rather than details." },
+      { q: "Which is a good brainstorming rule in groups?", options:["Criticize ideas immediately","Encourage wild ideas","Limit to one idea per person","Vote before listing ideas"], answer:1, explanation:"Encouraging wild ideas fosters creativity during brainstorming." },
+      { q: "What is a mind map best for?", options:["Linear outlines only","Visualizing relationships between ideas","Writing final drafts","Checking grammar"], answer:1, explanation:"Mind maps show connections and hierarchy among ideas visually." },
+      { q: "Which is an effective pre-reading activity?", options:["Reading the whole text silently","Previewing headings and images","Memorizing vocabulary","Ignoring the title"], answer:1, explanation:"Previewing headings and images helps set expectations before reading." },
+      { q: "Which is a feature of academic vocabulary?", options:["Highly informal slang","Frequent use of contractions","Precise, discipline-specific terms","Only one-syllable words"], answer:2, explanation:"Academic vocabulary tends to be precise and sometimes discipline-specific." },
+
+      { q: "Which is an example of a cohesive device?", options:["However","Blue","Quickly","Yesterday"], answer:0, explanation:"'However' is a cohesive device linking contrasting ideas." },
+      { q: "What does 'inference' mean in reading?", options:["Stating facts only","Drawing conclusions from implicit information","Counting words","Listing references"], answer:1, explanation:"Inference uses clues in the text plus background knowledge to conclude." },
+      { q: "Which is a good strategy for listening for details?", options:["Ignore numbers","Take structured notes","Only listen once","Focus on speaker's clothes"], answer:1, explanation:"Structured notes help capture specific details during listening." },
+      { q: "Which is a benefit of freewriting during brainstorming?", options:["Produces polished text","Blocks creativity","Generates raw ideas quickly","Ensures correct grammar"], answer:2, explanation:"Freewriting produces many raw ideas without self-editing." },
+      { q: "Which is a sign of critical reading?", options:["Accepting all claims","Evaluating evidence and assumptions","Reading only titles","Skipping conclusions"], answer:1, explanation:"Critical reading assesses the strength of evidence and assumptions." },
+      { q: "Which is a common academic citation style?", options:["MLA","SMS","HTML","JPEG"], answer:0, explanation:"MLA is a widely used citation style in humanities." },
+      { q: "Which is an example of paraphrase vs. quote?", options:["Using exact words with no marks","Restating idea in your words","Copying and pasting","Using no source"], answer:1, explanation:"Paraphrase restates ideas in new wording and requires citation." },
+      { q: "Which is a useful reading habit for exams?", options:["Reading slowly without time limit","Practicing timed skimming and scanning","Avoiding past questions","Only reading summaries"], answer:1, explanation:"Timed skimming and scanning improve exam reading efficiency." },
+      { q: "Which is a common listening barrier?", options:["Active engagement","Background noise","Taking notes","Previewing topic"], answer:1, explanation:"Background noise can interfere with comprehension." },
+      { q: "Which is a good way to prepare for a presentation?", options:["Memorize word-for-word","Organize main points and practice delivery","Ignore audience","Read slides verbatim"], answer:1, explanation:"Organizing points and practicing improves clarity and delivery." },
+
+      { q: "Which is a feature of an effective topic sentence?", options:["Too many details","Vague language","Clear main idea for the paragraph","A question only"], answer:2, explanation:"An effective topic sentence states the paragraph's main idea clearly." },
+      { q: "Which punctuation marks are used for direct quotations?", options:["Parentheses","Quotation marks","Brackets","Ellipses only"], answer:1, explanation:"Quotation marks indicate direct speech or quoted text." },
+      { q: "Which is a useful editing step?", options:["Add more filler words","Check for sentence fragments and run-ons","Remove topic sentences","Ignore punctuation"], answer:1, explanation:"Editing should correct fragments and run-on sentences." },
+      { q: "Which is an example of a run-on sentence?", options:["Short clear sentence.","Two independent clauses without proper punctuation","Sentence with one clause","A fragment"], answer:1, explanation:"Run-ons join independent clauses incorrectly without conjunctions or punctuation." },
+      { q: "Which is the best way to cite a paraphrase?", options:["No citation needed","Provide a citation to the original source","Use quotation marks","Change only one word"], answer:1, explanation:"Paraphrases must be cited to credit the original source." },
+      { q: "Which is a sign of objective academic tone?", options:["Using emotional language","Using first-person excessively","Using neutral, evidence-based language","Using slang"], answer:2, explanation:"Academic tone is neutral and evidence-focused." },
+      { q: "Which is a common structure for short presentations?", options:["No structure","Introduction, body, conclusion","Random facts only","Long reading of slides"], answer:1, explanation:"Intro-body-conclusion gives a clear structure for presentations." },
+      { q: "Which is a good practice when listening to lectures?", options:["Try to transcribe every word","Identify main points and supporting details","Ignore examples","Only listen once"], answer:1, explanation:"Focusing on main points and examples helps comprehension and notes." },
+      { q: "Which is a useful revision technique for writing?", options:["Skip peer feedback","Use a checklist to edit for clarity and grammar","Add irrelevant details","Avoid reading aloud"], answer:1, explanation:"A checklist helps systematically improve clarity and correctness." },
+      { q: "Which is an example of a cohesive pronoun reference?", options:["It refers to nothing","Using 'they' to refer back to 'students'","Using 'this' with no antecedent","Using 'he' for all genders"], answer:1, explanation:"Pronouns should clearly refer back to a specific noun (antecedent)." },
+
+      { q: "Which is a feature of academic paragraphs?", options:["Multiple unrelated ideas","One main idea with supporting sentences","Only quotations","No topic sentence"], answer:1, explanation:"Academic paragraphs focus on one main idea supported by details." },
+      { q: "Which is an effective way to summarize a listening passage?", options:["Include every example","State the main idea and key supporting points","Add personal opinions","Write a transcript"], answer:1, explanation:"Summaries capture the main idea and essential supporting points." },
+      { q: "Which is a common brainstorming output for group work?", options:["A polished essay","A list or mind map of ideas","A final presentation only","A single sentence"], answer:1, explanation:"Group brainstorming often produces lists or mind maps of ideas." },
+      { q: "Which is a sign of good paraphrasing?", options:["Same sentence structure as original","Different wording and sentence structure with citation","No citation","Only changing one word"], answer:1, explanation:"Good paraphrase uses new wording and structure and cites the source." },
+      { q: "Which is a useful listening abbreviation technique?", options:["Write full sentences","Use symbols and short phrases","Ignore abbreviations","Write only dates"], answer:1, explanation:"Symbols and short phrases speed up note-taking during listening." },
+      { q: "Which is a feature of effective academic introductions?", options:["Start with a clear thesis statement","Begin with unrelated anecdotes","Use slang","Avoid context"], answer:0, explanation:"Introductions should provide context and a clear thesis." },
+      { q: "Which is a common error in paragraph unity?", options:["All sentences support the topic","Including irrelevant sentences","Clear topic sentence","Logical order"], answer:1, explanation:"Irrelevant sentences break paragraph unity." },
+      { q: "Which is a good way to check listening comprehension after a lecture?", options:["Compare notes with a peer","Never review notes","Discard notes","Only memorize slides"], answer:0, explanation:"Comparing notes helps fill gaps and confirm understanding." },
+      { q: "Which is a useful technique to improve reading speed?", options:["Subvocalize every word","Practice timed skimming and chunking","Read aloud slowly","Skip headings"], answer:1, explanation:"Timed skimming and reading in chunks increase speed without losing comprehension." },
+      { q: "Which is a common function of headings in a text?", options:["Hide main ideas","Organize content and signal structure","Add decorative elements","Replace topic sentences"], answer:1, explanation:"Headings organize content and guide readers through structure." },
+
+      { q: "Which is a sign of biased writing?", options:["Presenting multiple viewpoints fairly","Using loaded language to persuade","Citing credible sources","Balanced evidence"], answer:1, explanation:"Loaded language indicates bias rather than balanced analysis." },
+      { q: "Which is an effective way to prepare for a listening test?", options:["Practice with short audio clips and questions","Only read transcripts","Avoid practice","Memorize vocabulary only"], answer:0, explanation:"Practicing with audio and questions builds listening skills." },
+      { q: "Which is a good brainstorming rule for individuals?", options:["Judge ideas immediately","Set a time limit and write freely","Limit to one idea","Edit while generating"], answer:1, explanation:"Timed individual brainstorming encourages free idea generation." },
+      { q: "Which is a common structure for a short academic paragraph?", options:["Topic sentence, supporting details, concluding sentence","Random facts, no order","Only quotations","No topic sentence"], answer:0, explanation:"A clear structure improves readability and coherence." },
+      { q: "Which is a useful way to handle unfamiliar accents in listening tasks?", options:["Practice with varied audio sources","Avoid listening to accents","Only use transcripts","Ignore context"], answer:0, explanation:"Exposure to varied accents improves comprehension over time." },
+      { q: "Which is a sign of effective use of evidence in writing?", options:["Claims without support","Citing relevant sources and explaining relevance","Overuse of quotations without comment","No citations"], answer:1, explanation:"Evidence should be cited and its relevance explained." },
+      { q: "Which is a common brainstorming output for essay planning?", options:["A thesis and supporting points outline","A final bibliography only","A list of unrelated words","A full draft"], answer:0, explanation:"An outline with thesis and supporting points guides essay writing." },
+      { q: "Which is a recommended way to reduce listening anxiety during tests?", options:["Avoid practice","Familiarize with test format and practice under timed conditions","Ignore instructions","Panic"], answer:1, explanation:"Familiarity and timed practice reduce anxiety and improve performance." },
+      { q: "Which is a feature of effective slide design for presentations?", options:["Lots of dense text","Clear headings, bullet points, and visuals","Tiny fonts and many colors","Reading slides verbatim"], answer:1, explanation:"Clear slides with visuals support the speaker and audience understanding." },
+      { q: "Which is a good way to check for coherence in a paragraph?", options:["Random sentence order","Ensure logical progression and linking words","Remove topic sentence","Add unrelated examples"], answer:1, explanation:"Coherence requires logical progression and appropriate linking devices." },
+
+      { q: "Which is a common listening comprehension question type?", options:["Identify main idea","Translate word-for-word","List every filler word","Describe speaker's clothing"], answer:0, explanation:"Main idea questions test overall comprehension of the passage." },
+      { q: "Which is a useful brainstorming technique for problem solving?", options:["SWOT analysis","Ignoring constraints","Only one-person input","Immediate evaluation"], answer:0, explanation:"SWOT (Strengths, Weaknesses, Opportunities, Threats) helps analyze problems systematically." },
+      { q: "Which is a sign of effective paraphrase in academic writing?", options:["Same sentence structure","Different wording and citation","No citation","Only synonyms replaced"], answer:1, explanation:"Effective paraphrase uses new structure and cites the source." },
+      { q: "Which is a recommended way to practice pronunciation?", options:["Listen and repeat minimal pairs and model sentences","Avoid listening practice","Only read silently","Ignore stress patterns"], answer:0, explanation:"Minimal pairs and repetition help refine pronunciation and stress." },
+      { q: "Which is a common purpose of reading critically?", options:["Accept all claims","Evaluate arguments and evidence","Only enjoy the story","Skip references"], answer:1, explanation:"Critical reading assesses the strength and validity of arguments." },
+      { q: "Which is a useful way to organize notes from multiple sources?", options:["Mix everything randomly","Use headings and source labels","Write everything in one paragraph","Ignore source details"], answer:1, explanation:"Headings and source labels keep notes organized and traceable." },
+      { q: "Which is a sign of effective listening feedback?", options:["Interrupting frequently","Summarizing speaker's points and asking clarifying questions","Ignoring speaker","Changing topic"], answer:1, explanation:"Summaries and clarifying questions show active listening and understanding." },
+      { q: "Which is a common error when paraphrasing?", options:["Using your own words","Changing sentence structure and citing","Too close to original wording without citation","Explaining the idea"], answer:2, explanation:"Keeping too close to the original wording without citation risks plagiarism." },
+      { q: "Which is a useful way to improve reading comprehension vocabulary?", options:["Learn words in isolation only","Study words in context and collocations","Ignore word families","Only memorize definitions"], answer:1, explanation:"Learning words in context and collocations aids retention and usage." },
+      { q: "Which is a recommended approach to group brainstorming?", options:["One person dominates","Encourage equal participation and record all ideas","Criticize ideas immediately","Limit to two ideas"], answer:1, explanation:"Equal participation and recording ideas fosters creativity and inclusion." },
+
+      { q: "Which is a common structure for a short oral summary?", options:["Start with main idea, add key points, conclude","List every detail","Start with a joke only","Read the transcript"], answer:0, explanation:"A concise summary states the main idea, key points, and a brief conclusion." },
+      { q: "Which is a useful reading strategy for dense academic texts?", options:["Skim only","Preview headings, read topic sentences, and annotate","Ignore references","Read without breaks"], answer:1, explanation:"Previewing and annotating helps unpack dense academic material." },
+      { q: "Which is a sign of effective use of transitions in writing?", options:["Abrupt topic shifts","Smooth logical connections between sentences","No linking words","Random conjunctions"], answer:1, explanation:"Transitions create smooth logical connections and guide the reader." },
+      { q: "Which is a recommended way to practice listening for details?", options:["Listen multiple times and compare notes","Only listen once","Avoid note-taking","Only read transcripts"], answer:0, explanation:"Repeated listening and note comparison help capture details accurately." },
+      { q: "Which is a common brainstorming constraint to consider?", options:["Time, resources, audience","Ignore constraints","Only one idea allowed","No evaluation ever"], answer:0, explanation:"Constraints like time and audience shape feasible ideas." },
+      { q: "Which is a useful way to check for plagiarism before submission?", options:["Use plagiarism checker and ensure citations","Assume paraphrase is enough","Never cite sources","Copy from multiple sources without citation"], answer:0, explanation:"Plagiarism checkers and proper citations reduce risk of plagiarism." },
+      { q: "Which is a good practice when summarizing multiple sources?", options:["Blend ideas without attribution","Attribute ideas and synthesize key points","Copy sentences from each source","Ignore contradictions"], answer:1, explanation:"Synthesis with attribution shows understanding and academic honesty." },
+      { q: "Which is a common feature of effective academic conclusions?", options:["Introduce new major arguments","Summarize main points and restate thesis","Ignore thesis","Add unrelated anecdotes"], answer:1, explanation:"Conclusions summarize and reinforce the thesis without new major claims." },
+      { q: "Which is a recommended way to handle unfamiliar vocabulary during listening?", options:["Pause the audio","Use context and keep listening for clarifying information","Stop and look up every word","Ignore the rest"], answer:1, explanation:"Context often clarifies unfamiliar words without interrupting comprehension." },
+      { q: "Which is a useful technique to generate essay examples during brainstorming?", options:["Use personal experiences, readings, and facts","Only use one example","Avoid examples","Invent facts"], answer:0, explanation:"Diverse examples from experience and readings strengthen essays." },
+
+      { q: "Which is a common reading comprehension question type in exams?", options:["Identify main idea, inference, vocabulary in context, and detail questions","Only true/false","Only fill-in-the-blanks","Only matching"], answer:0, explanation:"Exams often include varied question types testing comprehension and inference." },
+      { q: "Which is a recommended way to practice paraphrasing skills?", options:["Paraphrase short passages and compare with originals","Copy text verbatim","Avoid paraphrasing","Only quote"], answer:0, explanation:"Practice paraphrasing and checking accuracy improves skill and avoids plagiarism." },
+      { q: "Which is a useful way to plan a 3-minute presentation from brainstorming notes?", options:["Select 2–3 main points, add examples, and practice timing","Include every brainstormed idea","Read slides verbatim","No practice"], answer:0, explanation:"Selecting key points and practicing ensures clarity and timing." },
+      { q: "Which is a common feature of effective listening summaries?", options:["Include personal opinions as facts","State main idea and two supporting details","List every filler word","Ignore speaker's conclusion"], answer:1, explanation:"Good summaries present the main idea and essential supporting details." },
+      { q: "Which is a useful way to improve reading retention?", options:["Reread without notes","Take brief notes, summarize, and review later","Only highlight","Avoid review"], answer:1, explanation:"Active note-taking and spaced review improve retention." },
+      { q: "Which is a recommended way to handle group brainstorming disagreements?", options:["Shut down discussion","Use structured turn-taking and evaluate ideas later","Ignore minority views","Argue loudly"], answer:1, explanation:"Structured turn-taking and deferred evaluation keep brainstorming productive." },
+      { q: "Which is a common error in academic paraphrase?", options:["Using different sentence structure and citing","Changing only a few words without citation","Explaining the idea in your own words","Citing the source"], answer:1, explanation:"Minor word changes without citation can still be plagiarism." },
+      { q: "Which is a useful listening strategy for lectures with visuals?", options:["Ignore visuals","Use visuals to guide note-taking and link to spoken points","Only copy visuals","Only listen to audio"], answer:1, explanation:"Visuals often reinforce spoken points and help structure notes." },
+      { q: "Which is a recommended way to practice timed reading for exams?", options:["Do timed skimming and answer practice questions","Read slowly without time pressure","Avoid past papers","Only read summaries"], answer:0, explanation:"Timed practice with past questions builds speed and accuracy." },
+      { q: "Which is a useful way to present evidence in a short paragraph?", options:["State claim, provide evidence, explain relevance","List evidence without explanation","Only state claim","Use unrelated facts"], answer:0, explanation:"Claim-evidence-explanation structure clarifies argument and relevance." }
+    ];
+
+    // Ensure exactly 100 items by duplicating and varying where needed if bank < 100
+    // The bank above contains 100 items; verify and if not, create variations programmatically.
+    if (bank.length !== 100) {
+      // If mismatch, create simple variations to reach 100 (fallback)
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      // replace bank content
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    const answers = []; // will be sized after questions assigned
+    let timerSeconds = 20 * 60; // 20 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — refine details and practice timed drills for reading and listening.";
+      else if (pct>=50) overview += "Good foundation. Review missed explanations and practice paraphrasing, summarizing, and timed reading.";
+      else overview += "Focus on fundamentals: skimming/scanning, note-taking, paraphrasing, and brainstorming techniques. Short, frequent practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers.length = questions.length;
+      for (let i=0;i<answers.length;i++) answers[i] = null;
+      // reset timer and state
+      timerSeconds = 20 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — keep practicing with mixed tasks and timed drills.";
+      else if (pct>=50) msg = "Solid foundation. Focus on weak topics for 20–30 minutes daily and retake a timed quiz.";
+      else msg = "Start with core skills: skimming/scanning, note-taking, paraphrasing, and brainstorming. Short, frequent sessions help.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

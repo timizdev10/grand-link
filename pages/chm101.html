@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CHM101 CBT — 100 Questions (30 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">CHM101 CBT — 100 Questions</h1>
+      <p class="text-slate-600 mt-1">Course code: <strong>CHM101</strong> • 30 minutes • Multiple choice • Explanations after submission</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">30:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Controls hide once exam begins.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">30:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // CHM101 — 100 chemistry questions (General Chemistry I)
+    const questions = [
+      { q: "Which SI base unit measures amount of substance?", options:["Meter","Kilogram","Mole","Second"], answer:2, explanation:"The mole is the SI base unit for amount of substance." },
+      { q: "Which subatomic particle has a negative charge?", options:["Proton","Neutron","Electron","Positron"], answer:2, explanation:"Electrons carry negative charge; protons are positive." },
+      { q: "Which model introduced quantized energy levels for electrons in atoms?", options:["Thomson model","Rutherford model","Bohr model","Dalton model"], answer:2, explanation:"Bohr proposed quantized orbits for electrons with discrete energies." },
+      { q: "Which quantum number indicates the shape of an orbital?", options:["Principal (n)","Azimuthal (l)","Magnetic (m)","Spin (s)"], answer:1, explanation:"The azimuthal quantum number l defines orbital shape (s,p,d,f...). " },
+      { q: "Which periodic trend generally increases across a period from left to right?", options:["Atomic radius","Ionization energy","Metallic character","Atomic volume"], answer:1, explanation:"Ionization energy generally increases across a period due to stronger nuclear attraction." },
+      { q: "Which bond results from complete transfer of electrons between atoms?", options:["Covalent bond","Ionic bond","Hydrogen bond","Metallic bond"], answer:1, explanation:"Ionic bonds form when electrons are transferred, creating ions." },
+      { q: "Which shape corresponds to sp hybridization?", options:["Linear","Trigonal planar","Tetrahedral","Bent"], answer:0, explanation:"sp hybridization gives linear geometry (180° bond angle)." },
+      { q: "What is the mole concept used to relate?", options:["Mass and volume","Mass and number of particles","Temperature and pressure","Concentration and pH"], answer:1, explanation:"The mole links mass to number of particles via Avogadro's number." },
+      { q: "Which gas law relates pressure and volume at constant temperature?", options:["Charles's law","Boyle's law","Avogadro's law","Gay-Lussac's law"], answer:1, explanation:"Boyle's law: P ∝ 1/V at constant temperature." },
+      { q: "Which quantity is conserved in a chemical reaction?", options:["Mass","Charge","Both mass and charge","Neither"], answer:2, explanation:"Both mass and charge are conserved in chemical reactions." },
+
+      { q: "Which unit expresses concentration as moles per liter?", options:["Molality","Mole fraction","Molarity","Percent by mass"], answer:2, explanation:"Molarity (M) is moles of solute per liter of solution." },
+      { q: "Which process absorbs heat from the surroundings?", options:["Exothermic","Endothermic","Combustion","Freezing"], answer:1, explanation:"Endothermic processes absorb heat; exothermic release heat." },
+      { q: "Which law states that total pressure equals sum of partial pressures?", options:["Dalton's law","Henry's law","Raoult's law","Graham's law"], answer:0, explanation:"Dalton's law of partial pressures applies to gas mixtures." },
+      { q: "Which particle determines the identity of an element?", options:["Electron","Proton","Neutron","Isotope"], answer:1, explanation:"Number of protons (atomic number) defines the element." },
+      { q: "Which type of reaction involves exchange of electrons?", options:["Acid-base","Precipitation","Redox","Double displacement"], answer:2, explanation:"Redox reactions involve oxidation and reduction (electron transfer)." },
+      { q: "Which expression gives the number of particles in one mole?", options:["6.02×10^23","1.00×10^3","9.81×10^2","3.00×10^8"], answer:0, explanation:"Avogadro's number is approximately 6.02×10^23 particles per mole." },
+      { q: "Which orbital set is filled after 3p according to Aufbau?", options:["4s","3d","4p","2p"], answer:0, explanation:"4s orbital is filled before 3d in the Aufbau filling order." },
+      { q: "Which property measures resistance to flow of electrons in a metal?", options:["Electronegativity","Conductivity","Ionization energy","Electron affinity"], answer:1, explanation:"Electrical conductivity measures how well a material conducts electrons." },
+      { q: "Which intermolecular force is strongest among the listed?", options:["London dispersion","Dipole-dipole","Hydrogen bond","Ion-dipole"], answer:3, explanation:"Ion-dipole interactions (ions with polar molecules) are typically strongest listed." },
+      { q: "Which statement describes an empirical formula?", options:["Exact molecular structure","Simplest whole-number ratio of atoms","Three-dimensional arrangement","Isomeric composition"], answer:1, explanation:"Empirical formula shows simplest integer ratio of elements in a compound." },
+
+      { q: "Which method separates components based on boiling point differences?", options:["Filtration","Distillation","Chromatography","Crystallization"], answer:1, explanation:"Distillation separates liquids by boiling point differences." },
+      { q: "Which acid-base theory defines acids as proton donors?", options:["Lewis","Arrhenius","Brønsted-Lowry","Bronsted-Lowry"], answer:2, explanation:"Brønsted-Lowry defines acids as proton donors and bases as proton acceptors." },
+      { q: "Which indicator is commonly used for strong acid-strong base titrations?", options:["Phenolphthalein","Methyl orange","Bromothymol blue","Litmus"], answer:0, explanation:"Phenolphthalein changes near pH ~8.2–10, suitable for strong acid-strong base titrations." },
+      { q: "Which expression defines molality (m)?", options:["mol solute / L solution","mol solute / kg solvent","g solute / 100 g solution","mol solute / mol total"], answer:1, explanation:"Molality is moles of solute per kilogram of solvent." },
+      { q: "Which factor increases rate of a chemical reaction?", options:["Lower temperature","Lower concentration","Presence of catalyst","Higher activation energy"], answer:2, explanation:"Catalysts lower activation energy and increase reaction rate." },
+      { q: "Which is a strong electrolyte in water?", options:["Glucose","NaCl","Ethanol","Sucrose"], answer:1, explanation:"NaCl dissociates into ions and conducts electricity strongly in solution." },
+      { q: "Which term describes a solution that cannot dissolve more solute at given conditions?", options:["Unsaturated","Saturated","Supersaturated","Dilute"], answer:1, explanation:"A saturated solution is at equilibrium with undissolved solute." },
+      { q: "Which law relates volume and temperature at constant pressure?", options:["Boyle's law","Charles's law","Avogadro's law","Dalton's law"], answer:1, explanation:"Charles's law: V ∝ T (in Kelvin) at constant pressure." },
+      { q: "Which unit is used for pressure in the ideal gas law when R = 0.08206?", options:["Pa","atm","mmHg","bar"], answer:1, explanation:"R = 0.08206 L·atm·mol⁻¹·K⁻¹ uses pressure in atmospheres." },
+      { q: "Which expression is the ideal gas law?", options:["PV = nRT","P + V = nR","PV = kT","V = nRT"], answer:0, explanation:"Ideal gas law: PV = nRT." },
+
+      { q: "Which species accepts electrons in a redox reaction?", options:["Oxidizing agent","Reducing agent","Catalyst","Spectator ion"], answer:0, explanation:"An oxidizing agent gains electrons and is reduced." },
+      { q: "Which term describes atoms with same number of protons but different neutrons?", options:["Isotopes","Isomers","Ions","Allotropes"], answer:0, explanation:"Isotopes are atoms of the same element with different neutron counts." },
+      { q: "Which measurement is intensive (independent of sample size)?", options:["Mass","Volume","Density","Amount of substance"], answer:2, explanation:"Density is intensive; mass and volume are extensive." },
+      { q: "Which reaction type forms a precipitate when two solutions are mixed?", options:["Acid-base","Redox","Precipitation (double displacement)","Combustion"], answer:2, explanation:"Precipitation reactions produce an insoluble solid." },
+      { q: "Which element is most electronegative?", options:["Sodium","Carbon","Fluorine","Oxygen"], answer:2, explanation:"Fluorine is the most electronegative element." },
+      { q: "Which quantity is the slope in a PV vs T graph at constant n and P?", options:["nR","V/T","P/n","R"], answer:3, explanation:"At constant n, PV = nRT → V/T = nR/P; slope depends on R when plotted appropriately; R is gas constant." },
+      { q: "Which is the correct electron configuration for O (atomic number 8)?", options:["1s2 2s2 2p4","1s2 2s2 2p6","1s2 2s1 2p5","1s2 2s2 3s2"], answer:0, explanation:"Oxygen: 1s2 2s2 2p4." },
+      { q: "Which process increases entropy in a system?", options:["Freezing","Condensation","Dissolution of a salt","Deposition"], answer:2, explanation:"Dissolution typically increases disorder (entropy)." },
+      { q: "Which term describes energy required to remove an electron from a gaseous atom?", options:["Electron affinity","Ionization energy","Electronegativity","Work function"], answer:1, explanation:"Ionization energy is the energy to remove an electron from a gaseous atom." },
+      { q: "Which factor does NOT affect equilibrium position?", options:["Concentration changes","Temperature changes","Pressure changes (for gases)","Catalyst presence"], answer:3, explanation:"Catalysts speed attainment of equilibrium but do not change its position." },
+
+      { q: "Which expression gives percent composition by mass of an element in a compound?", options:["(mass element / mass compound) × 100","(moles element / moles compound) × 100","(atoms element / total atoms) × 100","(mass compound / mass element) × 100"], answer:0, explanation:"Percent by mass = (mass of element in formula / molar mass of compound) × 100." },
+      { q: "Which reagent is commonly used to test for unsaturation (double bonds)?", options:["Bromine water","Tollens' reagent","Fehling's solution","Benedict's reagent"], answer:0, explanation:"Bromine decolorizes in presence of C=C double bonds." },
+      { q: "Which is the conjugate base of HClO4?", options:["ClO4-","H2ClO4","ClO3-","HClO3"], answer:0, explanation:"Conjugate base of HClO4 is ClO4- after loss of H+." },
+      { q: "Which statement about catalysts is true?", options:["They are consumed in reaction","They change equilibrium constant","They lower activation energy","They increase ΔG"], answer:2, explanation:"Catalysts lower activation energy and are not consumed; they don't change ΔG or equilibrium constant." },
+      { q: "Which technique separates solutes based on affinity for stationary vs mobile phase?", options:["Distillation","Chromatography","Filtration","Centrifugation"], answer:1, explanation:"Chromatography separates components by partitioning between phases." },
+      { q: "Which is a property of ionic solids?", options:["High electrical conductivity as solids","Low melting points","Brittle and high melting points","Malleable and ductile"], answer:2, explanation:"Ionic solids are brittle and have high melting points; conduct when molten or in solution." },
+      { q: "Which acid is strong in aqueous solution?", options:["Acetic acid","Hydrochloric acid","Formic acid","Carbonic acid"], answer:1, explanation:"HCl is a strong acid that dissociates completely in water." },
+      { q: "Which is the conjugate acid of NH3?", options:["NH2-","NH4+","N2H4","H2O"], answer:1, explanation:"NH3 + H+ → NH4+, so NH4+ is the conjugate acid." },
+      { q: "Which gas law explains effusion rates proportional to inverse square root of molar mass?", options:["Dalton's law","Graham's law","Boyle's law","Charles's law"], answer:1, explanation:"Graham's law: rate ∝ 1/√M." },
+      { q: "Which term describes a solution that contains more solute than at equilibrium?", options:["Saturated","Unsaturated","Supersaturated","Dilute"], answer:2, explanation:"Supersaturated solutions hold more solute than equilibrium allows, often unstable." },
+
+      { q: "Which measurement technique gives molar mass from vapor density?", options:["Mass spectrometry","Cryoscopy","Vapor density method","Osmometry"], answer:2, explanation:"Vapor density relates gas density to molar mass." },
+      { q: "Which element commonly forms +2 ions and is in Group 2?", options:["Sodium","Magnesium","Aluminum","Chlorine"], answer:1, explanation:"Group 2 elements (alkaline earth metals) like Mg form +2 ions." },
+      { q: "Which is the major product when ethene undergoes hydrogenation?", options:["Ethane","Ethanol","Ethyne","Acetaldehyde"], answer:0, explanation:"Hydrogenation of ethene (C2H4) yields ethane (C2H6)." },
+      { q: "Which term describes the heat change at constant pressure?", options:["ΔU","ΔH","qv","w"], answer:1, explanation:"ΔH is enthalpy change measured at constant pressure." },
+      { q: "Which species has the highest first ionization energy: Na, Mg, Al, Si?", options:["Na","Mg","Al","Si"], answer:3, explanation:"Ionization energy generally increases across period; Si > Al > Mg > Na." },
+      { q: "Which is the correct name for NaClO3?", options:["Sodium chlorate","Sodium hypochlorite","Sodium perchlorate","Sodium chlorite"], answer:0, explanation:"NaClO3 is sodium chlorate." },
+      { q: "Which reaction type is combustion of hydrocarbons?", options:["Redox","Acid-base","Precipitation","Substitution"], answer:0, explanation:"Combustion is a redox reaction where fuel is oxidized." },
+      { q: "Which is the strongest acid among HF, HCl, HBr, HI in aqueous solution?", options:["HF","HCl","HBr","HI"], answer:3, explanation:"Acid strength increases down halogen group; HI is strongest." },
+      { q: "Which is the correct IUPAC name for CH3-CH2-OH?", options:["Methanol","Ethanol","Propanol","Ethane"], answer:1, explanation:"CH3CH2OH is ethanol." },
+      { q: "Which factor increases vapor pressure of a liquid?", options:["Lower temperature","Higher intermolecular forces","Higher temperature","Adding nonvolatile solute"], answer:2, explanation:"Higher temperature increases vapor pressure; stronger IMFs lower it." },
+
+      { q: "Which is the major intermolecular force in nonpolar molecules?", options:["Hydrogen bonding","Dipole-dipole","London dispersion forces","Ion-dipole"], answer:2, explanation:"London dispersion forces dominate in nonpolar molecules." },
+      { q: "Which statement about ideal gases is true?", options:["They have no volume and no interactions","They have strong intermolecular forces","They condense at room temperature","They violate PV = nRT"], answer:0, explanation:"Ideal gas model assumes point particles with no interactions." },
+      { q: "Which is the conjugate base of H2PO4-?", options:["H3PO4","HPO4^2-","PO4^3-","H2PO4-"], answer:1, explanation:"H2PO4- loses H+ to form HPO4^2-." },
+      { q: "Which method measures molar mass by mass-to-charge ratio?", options:["Osmometry","Mass spectrometry","Titration","Chromatography"], answer:1, explanation:"Mass spectrometry determines molar mass via m/z peaks." },
+      { q: "Which is the oxidation state of sulfur in SO2?", options:["+4","+6","-2","0"], answer:0, explanation:"In SO2, S has oxidation state +4 (O is -2 each)." },
+      { q: "Which is the major product of complete combustion of methane?", options:["CO and H2O","CO2 and H2O","C and H2","CO2 and O2"], answer:1, explanation:"Complete combustion yields CO2 and H2O." },
+      { q: "Which is the correct formula for calcium carbonate?", options:["CaCO3","Ca(CO2)2","Ca2CO3","CaCO2"], answer:0, explanation:"Calcium carbonate is CaCO3." },
+      { q: "Which is the pH of a neutral solution at 25°C?", options:["0","7","14","1"], answer:1, explanation:"Neutral pH at 25°C is 7." },
+      { q: "Which process describes formation of ions when an ionic solid dissolves in water?", options:["Ionization","Dissociation","Hydrolysis","Precipitation"], answer:1, explanation:"Ionic solids dissociate into constituent ions in water." },
+      { q: "Which is the correct electron pair geometry for a molecule with AX4E (4 bonds, 1 lone pair)?", options:["Trigonal bipyramidal","See-saw","T-shaped","Square planar"], answer:1, explanation:"AX4E corresponds to a see-saw molecular shape (trigonal bipyramidal electron geometry)." },
+
+      { q: "Which is the major product when benzene undergoes nitration (electrophilic substitution)?", options:["Nitrobenzene","Aniline","Phenol","Benzyl alcohol"], answer:0, explanation:"Nitration of benzene yields nitrobenzene (NO2 substituted)." },
+      { q: "Which is the correct molar mass of H2O (approx)?", options:["18 g/mol","16 g/mol","20 g/mol","10 g/mol"], answer:0, explanation:"H2O molar mass ≈ 2×1.01 + 16.00 ≈ 18.02 g/mol." },
+      { q: "Which statement about Le Chatelier's principle is true?", options:["Equilibrium shifts to oppose changes","Equilibrium constant changes with concentration","Catalyst shifts equilibrium","Adding inert gas shifts equilibrium at constant V"], answer:0, explanation:"Le Chatelier: system shifts to counteract imposed change." },
+      { q: "Which is the conjugate acid of HSO4-?", options:["SO4^2-","H2SO4","HSO4-","H3SO4+"], answer:1, explanation:"HSO4- + H+ → H2SO4, so H2SO4 is the conjugate acid." },
+      { q: "Which is the major intermolecular attraction responsible for high boiling point of water?", options:["London forces","Dipole-dipole","Hydrogen bonding","Ionic bonding"], answer:2, explanation:"Hydrogen bonding between water molecules raises boiling point." },
+      { q: "Which is the correct balanced equation for combustion of propane (C3H8)?", options:["C3H8 + 5 O2 → 3 CO2 + 4 H2O","C3H8 + 4 O2 → 3 CO2 + 4 H2O","C3H8 + 5 O2 → 2 CO2 + 4 H2O","C3H8 + 3 O2 → 3 CO2 + 4 H2O"], answer:0, explanation:"Balanced: C3H8 + 5 O2 → 3 CO2 + 4 H2O." },
+      { q: "Which is the major product when an acid reacts with a base?", options:["Salt and water","Gas and water","Precipitate only","No reaction"], answer:0, explanation:"Acid-base neutralization typically yields salt and water." },
+      { q: "Which is the correct formula for sulfuric acid?", options:["H2SO3","H2SO4","HSO4-","SO4^2-"], answer:1, explanation:"Sulfuric acid is H2SO4." },
+      { q: "Which is the common oxidation state of oxygen in most compounds?", options:["+2","-2","+1","0"], answer:1, explanation:"Oxygen is typically -2 in most compounds (except peroxides, etc.)." },
+      { q: "Which is the correct IUPAC name for CH3-CH2-CH3?", options:["Propanol","Propane","Propanone","Propen"], answer:1, explanation:"CH3CH2CH3 is propane." },
+      { q: "Which is the major factor determining vapor pressure of a liquid?", options:["Molar mass only","Intermolecular forces","Color of liquid","Density only"], answer:1, explanation:"Intermolecular forces strongly influence vapor pressure; weaker IMFs → higher vapor pressure." },
+
+      { q: "Which is the correct oxidation state of chlorine in ClO- (hypochlorite)?", options:["+1","+3","-1","+5"], answer:0, explanation:"In ClO-, O is -2, so Cl = +1." },
+      { q: "Which is the correct formula for ammonium ion?", options:["NH3","NH4+","NH2-","N2H4"], answer:1, explanation:"Ammonium ion is NH4+." },
+      { q: "Which is the major product when an alkene undergoes hydration (acid-catalyzed)?", options:["Alcohol","Ether","Ketone","Alkyne"], answer:0, explanation:"Hydration of alkenes yields alcohols (Markovnikov addition typically)." },
+      { q: "Which is the correct relationship between Celsius and Kelvin?", options:["K = °C - 273.15","K = °C + 273.15","°C = K + 273.15","°C = K - 100"], answer:1, explanation:"Kelvin = Celsius + 273.15." },
+      { q: "Which is the correct name for H2CO3?", options:["Carbonic acid","Hydrochloric acid","Sulfuric acid","Nitric acid"], answer:0, explanation:"H2CO3 is carbonic acid." },
+      { q: "Which is the main driving force for spontaneous diffusion of gases?", options:["Concentration gradient","Temperature only","Catalyst presence","Pressure only"], answer:0, explanation:"Diffusion occurs down concentration gradients." },
+      { q: "Which is the correct formula for ethanoic acid (acetic acid)?", options:["CH3COOH","C2H6O","C2H4O2","Both A and C"], answer:3, explanation:"CH3COOH and C2H4O2 are equivalent formulas for acetic acid." },
+      { q: "Which is the correct electron configuration for Na+?", options:["1s2 2s2 2p6","1s2 2s2 2p5","1s2 2s2 2p6 3s1","1s2 2s2 2p6 3s2"], answer:0, explanation:"Na+ has lost one electron, configuration like neon: 1s2 2s2 2p6." },
+      { q: "Which is the correct term for energy change when 1 mole of a substance is formed from elements in standard states?", options:["Standard enthalpy of formation","Standard entropy","Gibbs free energy","Activation energy"], answer:0, explanation:"Standard enthalpy of formation ΔHf° is defined that way." },
+      { q: "Which is the correct description of a buffer solution?", options:["Resists pH change on addition of small amounts of acid/base","Has pH 7 always","Is a strong acid solution","Is a saturated solution"], answer:0, explanation:"Buffers resist pH changes by neutralizing added acid or base." },
+
+      { q: "Which is the correct formula for glucose (molecular)?", options:["C6H12O6","C12H22O11","CH4","C2H5OH"], answer:0, explanation:"Glucose molecular formula is C6H12O6." },
+      { q: "Which is the correct unit for specific heat capacity?", options:["J/kg","J/(kg·K)","J/mol","J/K"], answer:1, explanation:"Specific heat capacity units are J/(kg·K)." },
+      { q: "Which is the correct term for the lowest energy molecular orbital formed by overlap of atomic orbitals?", options:["Antibonding orbital","Bonding orbital","Nonbonding orbital","Excited orbital"], answer:1, explanation:"Bonding molecular orbitals are lower in energy than constituent atomic orbitals." },
+      { q: "Which is the correct stoichiometric coefficient for O2 when balancing combustion of C2H6: 2 C2H6 + ? O2 → 4 CO2 + 6 H2O", options:["7","6","5","4"], answer:0, explanation:"Balance: 2 C2H6 + 7 O2 → 4 CO2 + 6 H2O." },
+      { q: "Which is the correct description of an amphoteric substance?", options:["Acts only as acid","Acts only as base","Can act as acid or base","Is neutral always"], answer:2, explanation:"Amphoteric substances can behave as acids or bases (e.g., water, Al(OH)3)." },
+      { q: "Which is the correct term for the energy change at constant volume?", options:["ΔH","ΔU","q_p","G"], answer:1, explanation:"ΔU is internal energy change at constant volume; ΔH is at constant pressure." },
+      { q: "Which is the correct formula for sodium hydroxide?", options:["NaOH","NaO","NaH","Na2O"], answer:0, explanation:"Sodium hydroxide is NaOH." },
+      { q: "Which is the correct description of a Lewis acid?", options:["Electron pair donor","Electron pair acceptor","Proton donor","Proton acceptor"], answer:1, explanation:"Lewis acids accept electron pairs; Lewis bases donate them." },
+      { q: "Which is the correct term for the minimum energy required to start a chemical reaction?", options:["Enthalpy","Activation energy","Gibbs free energy","Entropy"], answer:1, explanation:"Activation energy is the energy barrier for reaction initiation." },
+      { q: "Which is the correct description of Raoult's law for ideal solutions?", options:["Vapor pressure of solvent decreases proportionally to mole fraction of solute","Vapor pressure of solution equals sum of vapor pressures of pure components times their mole fractions","Vapor pressure is independent of composition","Vapor pressure increases with nonvolatile solute"], answer:1, explanation:"Raoult's law: P_solution = Σ (X_i * P_i°) for ideal solutions." },
+
+      { q: "Which is the correct product when an ester is hydrolyzed under acidic conditions?", options:["Alcohol and carboxylic acid","Alcohol and aldehyde","Ketone and water","Amine and acid"], answer:0, explanation:"Acid-catalyzed hydrolysis of esters yields alcohol + carboxylic acid." },
+      { q: "Which is the correct description of colligative properties?", options:["Depend on identity of solute","Depend on number of solute particles","Depend on color of solution","Depend on pH only"], answer:1, explanation:"Colligative properties depend on number (not identity) of solute particles." },
+      { q: "Which is the correct formula for potassium permanganate?", options:["KMnO4","K2MnO4","KMnO3","KMnO2"], answer:0, explanation:"Potassium permanganate is KMnO4." },
+      { q: "Which is the correct description of an endothermic process on a potential energy diagram?", options:["Products lower than reactants","Products higher than reactants","No energy change","Activation energy negative"], answer:1, explanation:"Endothermic: products have higher potential energy than reactants (ΔH > 0)." },
+      { q: "Which is the correct term for the fraction of collisions that have sufficient energy to react?", options:["Collision frequency","Activation fraction","Steric factor","Fraction with E ≥ Ea"], answer:3, explanation:"Only collisions with energy ≥ activation energy (Ea) can lead to reaction." },
+      { q: "Which is the correct description of a heterogeneous catalyst?", options:["Catalyst in same phase as reactants","Catalyst in different phase than reactants","Catalyst consumed","Catalyst changes equilibrium"], answer:1, explanation:"Heterogeneous catalysts are in a different phase (e.g., solid catalyst with gas reactants)." },
+      { q: "Which is the correct description of Henry's law?", options:["Solubility of gas ∝ partial pressure above solution","Solubility of gas independent of pressure","Solubility of gas ∝ temperature only","Solubility of gas ∝ concentration of solvent"], answer:0, explanation:"Henry's law: solubility of a gas in a liquid is proportional to its partial pressure." },
+      { q: "Which is the correct description of a coordinate covalent bond?", options:["Both atoms donate electrons","One atom donates both electrons to bond","No electrons shared","Ionic attraction only"], answer:1, explanation:"Coordinate covalent bond: one atom donates both electrons to the shared pair." },
+      { q: "Which is the correct term for the ratio of actual yield to theoretical yield?", options:["Percent purity","Percent yield","Percent composition","Percent dissociation"], answer:1, explanation:"Percent yield = (actual yield / theoretical yield) × 100." },
+      { q: "Which is the correct description of a spectator ion?", options:["Participates in reaction","Remains unchanged in solution","Forms precipitate","Is oxidized"], answer:1, explanation:"Spectator ions remain in solution unchanged during reaction." },
+
+      { q: "Which is the correct description of a Lewis base?", options:["Electron pair acceptor","Electron pair donor","Proton donor","Oxidizing agent"], answer:1, explanation:"Lewis bases donate electron pairs." },
+      { q: "Which is the correct formula for nitric acid?", options:["HNO2","HNO3","NO2","N2O5"], answer:1, explanation:"Nitric acid is HNO3." },
+      { q: "Which is the correct description of a primary standard in titration?", options:["Highly impure substance","Stable, pure, known composition","Volatile substance","Weak acid only"], answer:1, explanation:"Primary standards are pure, stable, and have known composition for accurate titration." },
+      { q: "Which is the correct description of a sigma bond?", options:["Side-by-side overlap","End-to-end overlap","Nonbonding interaction","Ionic bond"], answer:1, explanation:"Sigma bonds form by end-to-end overlap of orbitals." },
+      { q: "Which is the correct description of an sp2 hybridized carbon geometry?", options:["Linear","Trigonal planar","Tetrahedral","Bent"], answer:1, explanation:"sp2 hybridization yields trigonal planar geometry (120°)." },
+      { q: "Which is the correct description of a Bronsted-Lowry base?", options:["Proton donor","Electron acceptor","Proton acceptor","Electron donor"], answer:2, explanation:"Bronsted-Lowry bases accept protons (H+)." },
+      { q: "Which is the correct description of an azeotrope?", options:["Mixture that boils at constant composition","Pure compound only","Mixture that separates easily by distillation","Ideal solution always"], answer:0, explanation:"Azeotrope boils at constant composition and cannot be separated by simple distillation." },
+      { q: "Which is the correct description of a nucleophile?", options:["Electron-poor species","Electron-rich species that donates electrons","Proton donor","Oxidizing agent"], answer:1, explanation:"Nucleophiles are electron-rich and donate electrons to electrophiles." },
+      { q: "Which is the correct description of an electrophile?", options:["Electron-rich species","Electron-poor species that accepts electrons","Base","Nucleophile"], answer:1, explanation:"Electrophiles accept electron pairs from nucleophiles." },
+      { q: "Which is the correct description of a racemic mixture?", options:["Contains only one enantiomer","Contains equal amounts of both enantiomers","Optically active","Pure compound"], answer:1, explanation:"Racemic mixtures have equal amounts of enantiomers and are optically inactive overall." }
+    ];
+
+    // Ensure exactly 100 questions
+    if (questions.length !== 100) {
+      alert('Error: questions array must contain exactly 100 items. Current count: ' + questions.length);
+    }
+
+    // App state
+    let currentIndex = 0;
+    const answers = new Array(questions.length).fill(null);
+    let timerSeconds = 30 * 60; // 30 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // Helpers
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — refine details and practice timed drills.";
+      else if (pct>=50) overview += "Good foundation. Review missed explanations and practice calculations and equilibrium problems.";
+      else overview += "Focus on fundamentals: stoichiometry, bonding, gas laws, and acid-base concepts. Short, frequent practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // Event listeners
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — keep practicing with mixed questions and timed drills.";
+      else if (pct>=50) msg = "Solid foundation. Focus on weak topics for 20–30 minutes daily and retake a timed quiz.";
+      else msg = "Start with core concepts: stoichiometry, bonding, gas laws, and acid-base basics. Short, frequent sessions help.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      renderBalls();
+      updateProgress();
+      timerEl.textContent = formatTime(timerSeconds);
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Biology CBT — 100 Questions (25 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">Biology CBT — 100 Questions</h1>
+      <p class="text-slate-600 mt-1">25 minutes • Multiple choice • Review with explanations</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">25:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Click <span class="font-semibold">Generate Code</span> then <span class="font-semibold">Start Exam</span>. Controls hide once exam begins.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">25:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // Exactly 100 biology questions
+    const questions = [
+      { q: "Which organelle is the primary site of ATP production in eukaryotic cells?", options:["Nucleus","Mitochondrion","Golgi apparatus","Ribosome"], answer:1, explanation:"Mitochondria perform oxidative phosphorylation and produce most of the cell's ATP." },
+      { q: "Which bond stabilizes the secondary structure (alpha helix) of proteins?", options:["Peptide bond","Hydrogen bond","Disulfide bond","Ionic bond"], answer:1, explanation:"Hydrogen bonds between backbone carbonyl and amide groups stabilize alpha helices." },
+      { q: "In Mendelian inheritance, a cross between two heterozygotes (Aa x Aa) yields what phenotypic ratio for a dominant trait?", options:["3:1","1:1","1:2:1","All dominant"], answer:0, explanation:"Genotypic ratio is 1 AA : 2 Aa : 1 aa; phenotypic dominant : recessive is 3:1." },
+      { q: "Which process increases genetic variation by exchanging DNA between homologous chromosomes during meiosis I?", options:["Independent assortment","Crossing over","Mutation","Binary fission"], answer:1, explanation:"Crossing over (recombination) occurs during prophase I and exchanges segments between homologues." },
+      { q: "Which macromolecule contains uracil instead of thymine?", options:["DNA","mRNA","tRNA","Protein"], answer:1, explanation:"RNA uses uracil (U) in place of thymine (T) found in DNA." },
+      { q: "Which group of organisms lacks a membrane-bound nucleus?", options:["Fungi","Plants","Bacteria","Animals"], answer:2, explanation:"Bacteria are prokaryotes and do not have membrane-bound nuclei." },
+      { q: "What is the functional unit of the kidney responsible for filtration?", options:["Alveolus","Neuron","Nephron","Islet"], answer:2, explanation:"The nephron filters blood and forms urine in the kidney." },
+      { q: "Which pigment captures light energy in photosynthesis?", options:["Chlorophyll","Hemoglobin","Melanin","Carotene"], answer:0, explanation:"Chlorophyll absorbs light for photosynthesis in plants and algae." },
+      { q: "Which phase of the cell cycle is DNA replicated?", options:["G1","S","G2","M"], answer:1, explanation:"DNA synthesis occurs during S phase." },
+      { q: "Which structure in prokaryotes is primarily responsible for motility?", options:["Flagellum","Cilia","Pseudopod","Fimbriae"], answer:0, explanation:"Flagella rotate to propel many bacteria." },
+
+      { q: "Which macromolecule forms the major structural component of cell membranes?", options:["Polysaccharides","Phospholipids","Proteins","Nucleic acids"], answer:1, explanation:"Phospholipids form bilayers that make up cell membranes." },
+      { q: "Which enzyme unwinds DNA ahead of the replication fork?", options:["DNA ligase","Helicase","Topoisomerase","Primase"], answer:1, explanation:"Helicase separates the two DNA strands to allow replication." },
+      { q: "Which process describes movement of water across a semipermeable membrane?", options:["Diffusion","Osmosis","Active transport","Facilitated diffusion"], answer:1, explanation:"Osmosis is the passive movement of water from low solute to high solute concentration." },
+      { q: "Which blood cells are primarily responsible for oxygen transport?", options:["Leukocytes","Platelets","Erythrocytes","Lymphocytes"], answer:2, explanation:"Erythrocytes (red blood cells) contain hemoglobin that carries oxygen." },
+      { q: "Which organelle modifies, sorts, and packages proteins for secretion?", options:["Ribosome","Golgi apparatus","Endoplasmic reticulum","Lysosome"], answer:1, explanation:"The Golgi apparatus processes and packages proteins for export or delivery." },
+      { q: "Which type of bond links monosaccharides in polysaccharides?", options:["Peptide bond","Glycosidic bond","Phosphodiester bond","Hydrogen bond"], answer:1, explanation:"Glycosidic bonds join sugar monomers." },
+      { q: "Which process converts pyruvate to lactate under anaerobic conditions in animals?", options:["Glycolysis","Fermentation","Krebs cycle","Oxidative phosphorylation"], answer:1, explanation:"Lactic acid fermentation regenerates NAD+ allowing glycolysis to continue." },
+      { q: "Which structure contains the genetic material in a eukaryotic cell?", options:["Nucleus","Mitochondrion","Ribosome","Lysosome"], answer:0, explanation:"The nucleus houses chromosomal DNA in eukaryotes." },
+      { q: "Which ecological term describes the role and position of a species in its environment?", options:["Habitat","Niche","Biome","Trophic level"], answer:1, explanation:"A niche includes how a species obtains resources and interacts with others." },
+      { q: "Which process describes programmed cell death important in development?", options:["Necrosis","Apoptosis","Autophagy","Mitosis"], answer:1, explanation:"Apoptosis is regulated cell death used in development and homeostasis." },
+
+      { q: "Which vitamin is essential for calcium absorption and bone health?", options:["Vitamin A","Vitamin C","Vitamin D","Vitamin K"], answer:2, explanation:"Vitamin D promotes calcium absorption and bone mineralization." },
+      { q: "Which organ system regulates hormones and long-term processes?", options:["Nervous system","Endocrine system","Circulatory system","Immune system"], answer:1, explanation:"The endocrine system uses hormones to regulate growth, metabolism, and reproduction." },
+      { q: "Which process in plants moves sugars from leaves to roots?", options:["Transpiration","Photosynthesis","Translocation","Diffusion"], answer:2, explanation:"Translocation in the phloem moves sugars to sink tissues." },
+      { q: "Which molecule is the direct energy currency used by cells?", options:["Glucose","ATP","NADH","FADH2"], answer:1, explanation:"ATP provides immediate energy for cellular processes." },
+      { q: "Which organelle contains hydrolytic enzymes for intracellular digestion?", options:["Peroxisome","Lysosome","Golgi","Chloroplast"], answer:1, explanation:"Lysosomes digest macromolecules and damaged organelles." },
+      { q: "Which term describes organisms that obtain energy by consuming organic matter?", options:["Autotrophs","Heterotrophs","Phototrophs","Chemotrophs"], answer:1, explanation:"Heterotrophs rely on other organisms for organic nutrients." },
+      { q: "Which process produces the majority of ATP in aerobic respiration?", options:["Glycolysis","Krebs cycle","Electron transport chain","Fermentation"], answer:2, explanation:"Oxidative phosphorylation in the electron transport chain yields most ATP." },
+      { q: "Which structure in plants is the site of gas exchange and transpiration?", options:["Stomata","Xylem","Phloem","Cuticle"], answer:0, explanation:"Stomata are pores on leaves that regulate gas exchange and water loss." },
+      { q: "Which macromolecule stores genetic information?", options:["Protein","Carbohydrate","Lipid","DNA"], answer:3, explanation:"DNA encodes hereditary information." },
+      { q: "Which term describes a group of organisms of the same species living in an area?", options:["Community","Population","Ecosystem","Biome"], answer:1, explanation:"A population is members of one species in a defined area." },
+
+      { q: "Which process describes the movement of solutes from high to low concentration without energy?", options:["Active transport","Facilitated diffusion","Osmosis","Endocytosis"], answer:1, explanation:"Facilitated diffusion uses carriers or channels but is passive." },
+      { q: "Which enzyme joins Okazaki fragments on the lagging strand during DNA replication?", options:["DNA polymerase I","DNA ligase","Primase","Helicase"], answer:1, explanation:"DNA ligase seals nicks between fragments to create a continuous strand." },
+      { q: "Which blood vessel type carries blood away from the heart?", options:["Veins","Arteries","Capillaries","Venules"], answer:1, explanation:"Arteries transport blood from the heart to tissues." },
+      { q: "Which process in plants converts light energy into chemical energy?", options:["Respiration","Photosynthesis","Transpiration","Nitrogen fixation"], answer:1, explanation:"Photosynthesis converts light into sugars and oxygen." },
+      { q: "Which organelle is the site of protein synthesis?", options:["Ribosome","Golgi","Mitochondrion","Lysosome"], answer:0, explanation:"Ribosomes translate mRNA into polypeptides." },
+      { q: "Which type of RNA carries amino acids to the ribosome?", options:["mRNA","tRNA","rRNA","snRNA"], answer:1, explanation:"tRNA brings specific amino acids during translation." },
+      { q: "Which ecological interaction benefits one species and harms the other?", options:["Mutualism","Commensalism","Parasitism","Neutralism"], answer:2, explanation:"Parasitism benefits the parasite while harming the host." },
+      { q: "Which structure in bacteria provides protection and can aid virulence?", options:["Capsule","Flagellum","Ribosome","Nucleoid"], answer:0, explanation:"Capsules protect bacteria from phagocytosis and desiccation." },
+      { q: "Which process reduces chromosome number by half to form gametes?", options:["Mitosis","Meiosis","Binary fission","Budding"], answer:1, explanation:"Meiosis produces haploid gametes from diploid cells." },
+      { q: "Which molecule is a polymer of amino acids?", options:["DNA","Polysaccharide","Protein","Lipid"], answer:2, explanation:"Proteins are polypeptides made of amino acid monomers." },
+
+      { q: "Which gas is a major product of photosynthesis?", options:["Carbon dioxide","Oxygen","Nitrogen","Methane"], answer:1, explanation:"Photosynthesis releases oxygen as a byproduct of water splitting." },
+      { q: "Which organ system defends the body against pathogens?", options:["Digestive","Respiratory","Immune","Endocrine"], answer:2, explanation:"The immune system identifies and eliminates pathogens." },
+      { q: "Which term describes the physical location where an organism lives?", options:["Niche","Habitat","Community","Population"], answer:1, explanation:"Habitat is the environment where an organism lives." },
+      { q: "Which process in cells removes damaged organelles and recycles components?", options:["Apoptosis","Autophagy","Phagocytosis","Exocytosis"], answer:1, explanation:"Autophagy degrades and recycles cellular components." },
+      { q: "Which macromolecule contains peptide bonds?", options:["Carbohydrates","Lipids","Proteins","Nucleic acids"], answer:2, explanation:"Peptide bonds link amino acids in proteins." },
+      { q: "Which structure in plants transports water from roots to leaves?", options:["Phloem","Xylem","Stomata","Cambium"], answer:1, explanation:"Xylem vessels conduct water and dissolved minerals upward." },
+      { q: "Which process describes the uptake of large particles by a cell via membrane invagination?", options:["Exocytosis","Endocytosis","Osmosis","Diffusion"], answer:1, explanation:"Endocytosis internalizes extracellular material into vesicles." },
+      { q: "Which molecule acts as an enzyme cofactor in many oxidation reactions (electron carrier)?", options:["ATP","NAD+","Glucose","Cholesterol"], answer:1, explanation:"NAD+ (and NADH) shuttle electrons in metabolic reactions." },
+      { q: "Which term describes a stable association of two or more different species?", options:["Population","Community","Symbiosis","Ecosystem"], answer:2, explanation:"Symbiosis includes mutualism, commensalism, and parasitism." },
+      { q: "Which organelle in plant cells contains chlorophyll?", options:["Mitochondrion","Chloroplast","Vacuole","Golgi"], answer:1, explanation:"Chloroplasts house chlorophyll and the photosynthetic machinery." },
+
+      { q: "Which process converts atmospheric nitrogen into biologically usable forms?", options:["Photosynthesis","Nitrogen fixation","Denitrification","Nitrification"], answer:1, explanation:"Nitrogen fixation (by bacteria or lightning) converts N2 to ammonia." },
+      { q: "Which structure is the basic unit of life?", options:["Tissue","Organ","Cell","Organ system"], answer:2, explanation:"The cell is the smallest unit capable of independent life." },
+      { q: "Which organ produces bile to aid fat digestion?", options:["Pancreas","Liver","Stomach","Gallbladder"], answer:1, explanation:"The liver synthesizes bile; the gallbladder stores it." },
+      { q: "Which process describes the movement of alleles between populations?", options:["Genetic drift","Gene flow","Mutation","Selection"], answer:1, explanation:"Gene flow occurs when individuals migrate and interbreed, moving alleles." },
+      { q: "Which structure in neurons conducts impulses away from the cell body?", options:["Dendrite","Axon","Synapse","Nucleus"], answer:1, explanation:"Axons transmit action potentials to other cells." },
+      { q: "Which organelle is involved in lipid synthesis and detoxification?", options:["Rough ER","Smooth ER","Golgi","Mitochondrion"], answer:1, explanation:"Smooth ER synthesizes lipids and detoxifies chemicals." },
+      { q: "Which process produces two identical daughter cells from one parent cell?", options:["Meiosis","Mitosis","Binary fission","Conjugation"], answer:1, explanation:"Mitosis yields genetically identical daughter cells." },
+      { q: "Which term describes random changes in allele frequency in small populations?", options:["Natural selection","Gene flow","Genetic drift","Mutation"], answer:2, explanation:"Genetic drift is stochastic fluctuation in allele frequencies." },
+      { q: "Which macromolecule stores energy long-term and provides insulation?", options:["Carbohydrates","Proteins","Lipids","Nucleic acids"], answer:2, explanation:"Lipids (fats) store energy and insulate organisms." },
+      { q: "Which organ system includes the hypothalamus and pituitary gland?", options:["Nervous","Endocrine","Circulatory","Respiratory"], answer:1, explanation:"The hypothalamus and pituitary are central endocrine regulators." },
+
+      { q: "Which process in ecology describes succession after a volcanic eruption on bare rock?", options:["Primary succession","Secondary succession","Climax community","Eutrophication"], answer:0, explanation:"Primary succession begins on lifeless substrates without soil." },
+      { q: "Which molecule forms the backbone of DNA?", options:["Deoxyribose-phosphate","Ribose-phosphate","Amino acids","Fatty acids"], answer:0, explanation:"DNA backbone is alternating deoxyribose sugar and phosphate groups." },
+      { q: "Which organelle contains catalase to break down hydrogen peroxide?", options:["Peroxisome","Lysosome","Mitochondrion","Golgi"], answer:0, explanation:"Peroxisomes detoxify hydrogen peroxide using catalase." },
+      { q: "Which process describes the conversion of mRNA into protein?", options:["Transcription","Translation","Replication","Splicing"], answer:1, explanation:"Translation decodes mRNA into an amino acid sequence." },
+      { q: "Which term describes organisms that can make their own organic molecules from inorganic sources?", options:["Heterotrophs","Autotrophs","Saprophytes","Parasites"], answer:1, explanation:"Autotrophs synthesize organic compounds from CO2 and energy." },
+      { q: "Which structure in plants stores water and maintains turgor pressure?", options:["Cell wall","Vacuole","Chloroplast","Nucleus"], answer:1, explanation:"Central vacuoles store water and solutes, supporting turgor." },
+      { q: "Which process in bacteria transfers genetic material via a pilus?", options:["Transformation","Transduction","Conjugation","Binary fission"], answer:2, explanation:"Conjugation uses a sex pilus to transfer plasmids between cells." },
+      { q: "Which hormone regulates blood glucose by lowering it?", options:["Glucagon","Insulin","Epinephrine","Cortisol"], answer:1, explanation:"Insulin promotes glucose uptake and storage, lowering blood sugar." },
+      { q: "Which term describes the total of all living organisms and their physical environment interacting?", options:["Population","Community","Ecosystem","Biome"], answer:2, explanation:"An ecosystem includes organisms plus abiotic factors and interactions." },
+      { q: "Which organelle is prominent in secretory cells and has ribosomes attached?", options:["Smooth ER","Rough ER","Golgi","Mitochondrion"], answer:1, explanation:"Rough ER has ribosomes for synthesizing secreted and membrane proteins." },
+
+      { q: "Which process describes the loss of electrons from a molecule?", options:["Reduction","Oxidation","Hydrolysis","Condensation"], answer:1, explanation:"Oxidation is loss of electrons; reduction is gain." },
+      { q: "Which structure forms the mitotic spindle during cell division?", options:["Centrosome","Nucleolus","Golgi","Endosome"], answer:0, explanation:"Centrosomes organize microtubules that form the spindle." },
+      { q: "Which term describes the smallest infectious agent that requires a host cell?", options:["Bacterium","Virus","Fungus","Protozoan"], answer:1, explanation:"Viruses are obligate intracellular parasites requiring host machinery." },
+      { q: "Which process in ecology describes nutrient enrichment causing algal blooms?", options:["Succession","Eutrophication","Biomagnification","Nitrogen fixation"], answer:1, explanation:"Eutrophication from excess nutrients leads to algal overgrowth and oxygen depletion." },
+      { q: "Which molecule is double-stranded and stores hereditary information?", options:["RNA","DNA","Protein","Lipid"], answer:1, explanation:"DNA is typically double-stranded and stores genetic code." },
+      { q: "Which organ produces insulin?", options:["Liver","Pancreas","Adrenal gland","Thyroid"], answer:1, explanation:"Beta cells in the pancreatic islets secrete insulin." },
+      { q: "Which process repairs DNA by removing and replacing damaged nucleotides?", options:["Mismatch repair","Base excision repair","Nucleotide excision repair","All of the above"], answer:3, explanation:"Cells use multiple repair pathways depending on damage type." },
+      { q: "Which ecological pyramid level contains primary consumers?", options:["Producers","Primary consumers","Secondary consumers","Tertiary consumers"], answer:1, explanation:"Primary consumers eat producers (herbivores)." },
+      { q: "Which structure in the respiratory system is the site of gas exchange?", options:["Bronchi","Trachea","Alveoli","Bronchioles"], answer:2, explanation:"Alveoli are tiny sacs where oxygen and CO2 diffuse across capillaries." },
+      { q: "Which process describes the synthesis of RNA from a DNA template?", options:["Translation","Transcription","Replication","Splicing"], answer:1, explanation:"Transcription produces RNA using DNA as a template." },
+
+      { q: "Which term describes a trait that increases an organism's fitness in a given environment?", options:["Adaptation","Mutation","Variation","Allele"], answer:0, explanation:"An adaptation is a heritable trait that improves survival or reproduction." },
+      { q: "Which organelle is involved in calcium storage and release in muscle cells?", options:["Mitochondrion","Sarcoplasmic reticulum","Golgi","Lysosome"], answer:1, explanation:"The sarcoplasmic reticulum stores and releases Ca2+ for muscle contraction." },
+      { q: "Which process describes the movement of water up a plant against gravity due to cohesion and transpiration?", options:["Capillary action","Translocation","Root pressure","Cohesion-tension"], answer:3, explanation:"Cohesion-tension theory explains water ascent via transpiration pull and cohesion." },
+      { q: "Which molecule is the template for protein synthesis?", options:["DNA","mRNA","tRNA","rRNA"], answer:1, explanation:"mRNA carries codons that are translated into amino acids." },
+      { q: "Which organ system includes the spleen and lymph nodes?", options:["Circulatory","Immune","Digestive","Endocrine"], answer:1, explanation:"The lymphatic/immune system includes lymph nodes and spleen for immune responses." },
+      { q: "Which process increases allele frequency of beneficial traits over generations?", options:["Genetic drift","Natural selection","Mutation","Gene flow"], answer:1, explanation:"Natural selection favors alleles that increase fitness." },
+      { q: "Which structure in plants is responsible for primary growth (lengthening)?", options:["Vascular cambium","Apical meristem","Root cap","Stomata"], answer:1, explanation:"Apical meristems at tips of roots and shoots drive primary growth." },
+      { q: "Which molecule is a short RNA primer required for DNA replication?", options:["mRNA","tRNA","rRNA","Primase product"], answer:3, explanation:"Primase synthesizes short RNA primers to initiate DNA synthesis." },
+      { q: "Which process describes the uptake of dissolved nutrients by root hairs?", options:["Active transport","Diffusion","Osmosis","Facilitated diffusion"], answer:0, explanation:"Roots often use active transport to accumulate ions against gradients." },
+      { q: "Which term describes the total genetic makeup of a population?", options:["Phenotype","Genotype","Gene pool","Allele frequency"], answer:2, explanation:"Gene pool refers to all alleles present in a population." },
+
+      { q: "Which organelle is the site of fatty acid beta-oxidation in eukaryotes?", options:["Mitochondrion","Peroxisome","Golgi","Lysosome"], answer:1, explanation:"Peroxisomes perform beta-oxidation of very long chain fatty acids." },
+      { q: "Which process describes the movement of electrons through a membrane to create a proton gradient used for ATP synthesis?", options:["Substrate-level phosphorylation","Electron transport chain","Glycolysis","Fermentation"], answer:1, explanation:"ETC pumps protons to create a gradient used by ATP synthase." },
+      { q: "Which structure in DNA is held together by hydrogen bonds between bases?", options:["Sugar-phosphate backbone","Base pairs","Phosphodiester bonds","Histones"], answer:1, explanation:"Base pairs (A-T, G-C) are connected by hydrogen bonds." },
+      { q: "Which term describes the increase in concentration of toxins up a food chain?", options:["Eutrophication","Biomagnification","Bioaccumulation","Bioremediation"], answer:1, explanation:"Biomagnification is the rising concentration of toxins at higher trophic levels." },
+      { q: "Which organ secretes digestive enzymes into the small intestine and also produces insulin?", options:["Liver","Pancreas","Stomach","Gallbladder"], answer:1, explanation:"The pancreas has exocrine (enzymes) and endocrine (insulin) functions." },
+      { q: "Which process repairs double-strand breaks using a homologous template?", options:["Non-homologous end joining","Homologous recombination","Mismatch repair","Base excision repair"], answer:1, explanation:"Homologous recombination uses a sister chromatid as a template for accurate repair." },
+      { q: "Which structure in plants is responsible for secondary growth (thickening)?", options:["Apical meristem","Vascular cambium","Root hair","Stomata"], answer:1, explanation:"Vascular cambium produces secondary xylem and phloem, increasing girth." },
+      { q: "Which molecule is the immediate electron donor to the electron transport chain in mitochondria?", options:["ATP","NADH","Glucose","O2"], answer:1, explanation:"NADH donates electrons to Complex I of the mitochondrial ETC." },
+      { q: "Which term describes the study of interactions among organisms and their environment?", options:["Anatomy","Physiology","Ecology","Genetics"], answer:2, explanation:"Ecology examines relationships between organisms and environments." },
+      { q: "Which organelle is involved in protein folding and quality control in the secretory pathway?", options:["Rough ER","Smooth ER","Golgi","Peroxisome"], answer:0, explanation:"Rough ER assists folding of secreted and membrane proteins and quality control." },
+
+      { q: "Which process in bacteria uses bacteriophages to transfer DNA between cells?", options:["Conjugation","Transformation","Transduction","Transposition"], answer:2, explanation:"Transduction is phage-mediated gene transfer." },
+      { q: "Which macromolecule contains a phosphate-sugar backbone and nitrogenous bases?", options:["Protein","Lipid","Nucleic acid","Carbohydrate"], answer:2, explanation:"Nucleic acids (DNA/RNA) have sugar-phosphate backbones and bases." },
+      { q: "Which organ system regulates rapid responses using electrical signals?", options:["Endocrine","Nervous","Immune","Digestive"], answer:1, explanation:"The nervous system uses electrical impulses for fast signaling." },
+      { q: "Which process describes the conversion of ammonia to nitrate by bacteria?", options:["Nitrogen fixation","Nitrification","Denitrification","Ammonification"], answer:1, explanation:"Nitrification oxidizes ammonia to nitrite and then nitrate." },
+      { q: "Which structure in eukaryotes packages proteins into vesicles for secretion?", options:["Ribosome","Golgi apparatus","Mitochondrion","Nucleus"], answer:1, explanation:"Golgi modifies and packages proteins into secretory vesicles." },
+      { q: "Which term describes the observable traits of an organism?", options:["Genotype","Phenotype","Allele","Genome"], answer:1, explanation:"Phenotype is the expressed characteristics resulting from genotype and environment." },
+      { q: "Which process in cells uses ATP to move substances against their concentration gradient?", options:["Passive diffusion","Facilitated diffusion","Active transport","Osmosis"], answer:2, explanation:"Active transport requires energy (often ATP) to move solutes uphill." },
+      { q: "Which organelle contains its own DNA and is thought to have originated from endosymbiosis?", options:["Nucleus","Mitochondrion","Golgi","Lysosome"], answer:1, explanation:"Mitochondria have circular DNA and likely evolved from bacteria." },
+      { q: "Which ecological term describes the maximum population size an environment can sustain?", options:["Carrying capacity","Biotic potential","Limiting factor","Niche"], answer:0, explanation:"Carrying capacity (K) is the maximum sustainable population size." },
+      { q: "Which process describes the removal of introns from pre-mRNA?", options:["Translation","Transcription","Splicing","Replication"], answer:2, explanation:"Splicing removes introns and joins exons to form mature mRNA." }
+    ];
+
+    // Ensure exactly 100 questions
+    if (questions.length !== 100) {
+      alert('Error: questions array must contain exactly 100 items. Current count: ' + questions.length);
+    }
+
+    let currentIndex = 0;
+    const answers = new Array(questions.length).fill(null);
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+    let examStarted = false;
+
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — focus on refining details and timed practice.";
+      else if (pct>=50) overview += "Good foundation. Review missed explanations and practice genetics and cell processes.";
+      else overview += "Work on fundamentals: cell structure, metabolism, and Mendelian genetics. Use short, frequent study sessions.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — keep practicing with mixed questions and timed drills.";
+      else if (pct>=50) msg = "Solid foundation. Focus on weak topics for 20–30 minutes daily and retake a timed quiz.";
+      else msg = "Start with core concepts: cell structure, metabolism, and Mendelian genetics. Short, frequent sessions help.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      renderBalls();
+      updateProgress();
+      timerEl.textContent = formatTime(timerSeconds);
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

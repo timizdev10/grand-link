@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Link - Auth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body {
+  background: radial-gradient(circle at top, #0f0f17, #050508);
+}
+
+.bounce-text {
+  animation: bounce 1s infinite;
+}
+
+@keyframes bounce {
+  0%,20%,50%,80%,100%{transform:translateY(0);}
+  40%{transform:translateY(-20px);}
+  60%{transform:translateY(-10px);}
+}
+</style>
+</head>
+
+<body class="flex items-center justify-center h-screen text-white">
+
+<div class="bg-[#161622] p-10 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
+
+<h1 id="welcomeText"
+class="text-4xl font-bold text-center mb-8 text-blue-400 bounce-text">
+Welcome to Grand Link
+</h1>
+
+<div class="flex mb-6 bg-[#222233] rounded-lg overflow-hidden">
+<button id="signupTab" class="w-1/2 py-3 bg-blue-600" onclick="switchForm('signup')">Sign Up</button>
+<button id="loginTab" class="w-1/2 py-3" onclick="switchForm('login')">Login</button>
+</div>
+
+<form id="authForm" class="space-y-4">
+
+<div id="fullNameField">
+<input type="text" id="fullName" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600" placeholder="Full Name">
+</div>
+
+<input type="text" id="email" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600" placeholder="Email">
+
+<input type="password" id="password" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600" placeholder="Password">
+
+<div id="levelField">
+<select id="level" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600">
+<option value="100">100 LEVEL</option>
+<option value="200">200 LEVEL</option>
+<option value="300">300 LEVEL</option>
+</select>
+</div>
+
+<button type="submit" class="w-full py-3 bg-blue-600 rounded-lg font-semibold">
+<span id="submitText">Sign Up</span>
+</button>
+
+<p id="forgotLink" class="text-right text-sm text-blue-400 cursor-pointer hidden" onclick="showForgot()">
+Forgot Password?
+</p>
+
+</form>
+</div>
+
+<script>
+let mode="signup";
+
+setTimeout(()=>{ document.getElementById("welcomeText").classList.remove("bounce-text"); },5000);
+
+function showMessage(message,type="success"){
+  let popup=document.createElement("div");
+  popup.className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm";
+  popup.innerHTML=`<div class="px-8 py-6 rounded-2xl text-white text-lg font-semibold ${type==="success"?"bg-green-500":"bg-red-500"}">${message}</div>`;
+  document.body.appendChild(popup);
+  setTimeout(()=>popup.remove(),3000);
+}
+
+function switchForm(type){
+  mode=type;
+  const fullNameField=document.getElementById("fullNameField");
+  const levelField=document.getElementById("levelField");
+  const submitText=document.getElementById("submitText");
+  const signupTab=document.getElementById("signupTab");
+  const loginTab=document.getElementById("loginTab");
+  const forgotLink=document.getElementById("forgotLink");
+
+  if(type==="login"){
+    fullNameField.style.display="none";
+    levelField.style.display="none";
+    submitText.textContent="Login";
+    signupTab.classList.remove("bg-blue-600");
+    loginTab.classList.add("bg-blue-600");
+    forgotLink.classList.remove("hidden");
+  } else{
+    fullNameField.style.display="block";
+    levelField.style.display="block";
+    submitText.textContent="Sign Up";
+    loginTab.classList.remove("bg-blue-600");
+    signupTab.classList.add("bg-blue-600");
+    forgotLink.classList.add("hidden");
+  }
+}
+
+function showForgot(){
+  document.getElementById("authForm").innerHTML=`
+  <div class="space-y-4">
+    <input id="resetEmail" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600" placeholder="Enter your email">
+    <input id="newPass" type="password" class="w-full p-3 rounded-lg bg-[#1f1f2e] border border-gray-600" placeholder="New Password">
+    <button onclick="resetPassword()" class="w-full py-3 bg-green-600 rounded-lg">Reset Password</button>
+    <button onclick="location.reload()" class="w-full py-2 text-sm text-blue-400">Back to Login</button>
+  </div>`;
+}
+
+function resetPassword(){
+  const email=document.getElementById("resetEmail").value;
+  const newPass=document.getElementById("newPass").value;
+  if(!localStorage.getItem(email)){ showMessage("Email not found","error"); return; }
+  let user=JSON.parse(localStorage.getItem(email));
+  user.password=newPass;
+  localStorage.setItem(email,JSON.stringify(user));
+  showMessage("Password Updated");
+  setTimeout(()=>location.reload(),2000);
+}
+
+document.getElementById("authForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  const email=document.getElementById("email").value;
+  const password=document.getElementById("password").value;
+
+  if(mode==="signup"){
+    const fullName=document.getElementById("fullName").value;
+    const level=document.getElementById("level").value;
+    if(!fullName||!email||!password){ showMessage("All fields required","error"); return; }
+    if(localStorage.getItem(email)){ showMessage("User already exists","error"); return; }
+    localStorage.setItem(email,JSON.stringify({fullName,email,password,level}));
+    showMessage("Signup Successful 🎉");
+    switchForm("login");
+  } else{
+    const stored=localStorage.getItem(email);
+    if(!stored){ showMessage("User not found","error"); return; }
+    const user=JSON.parse(stored);
+    if(user.password!==password){ showMessage("Incorrect Password","error"); return; }
+
+    /* SAVE LOGGED IN USER */
+    localStorage.setItem("loggedInUser",email);
+
+    showMessage("Login Successful 🚀");
+    setTimeout(()=>{
+      window.location.href="pages/choose.html";
+    },1500);
+  }
+});
+</script>
+
+</body>
+</html>

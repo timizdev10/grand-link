@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" class="transition-colors duration-500">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Practice Mode</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* Shiny Name */
+@keyframes shine {
+  0% { background-position: -200%; }
+  100% { background-position: 200%; }
+}
+.shiny-text {
+  background: linear-gradient(90deg,#facc15,#3b82f6,#ec4899,#f97316);
+  background-size: 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shine 3s linear infinite;
+  font-weight: bold;
+}
+</style>
+</head>
+<body class="min-h-screen p-6 bg-gradient-to-br from-green-900 to-green-700 text-white dark:bg-gray-900 dark:text-white">
+
+<!-- Light/Dark Toggle -->
+<div class="flex justify-end mb-6">
+  <button id="toggleTheme" class="bg-gray-800 dark:bg-gray-200 text-white dark:text-black px-4 py-2 rounded font-bold transition transform hover:scale-105">
+    Toggle Light/Dark
+  </button>
+</div>
+
+<!-- Welcome -->
+<div class="text-center mb-12">
+  <h1 class="text-5xl font-bold mb-4">WELCOME TO PRACTICE MODE,</h1>
+  <h2 id="userName" class="text-6xl font-extrabold shiny-text uppercase"></h2>
+</div>
+
+<!-- Selection Area -->
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <label class="text-xl font-bold">Select Level</label>
+    <select id="level" class="w-full p-3 rounded text-black mt-2">
+      <option value="">-- Choose Level --</option>
+      <option value="100">100 Level</option>
+      <option value="200">200 Level</option>
+    </select>
+  </div>
+  <div>
+    <label class="text-xl font-bold">Select Semester</label>
+    <select id="semester" class="w-full p-3 rounded text-black mt-2">
+      <option value="">-- Choose Semester --</option>
+      <option value="1">First Semester</option>
+      <option value="2">Second Semester</option>
+    </select>
+  </div>
+</div>
+
+<!-- Subjects -->
+<div id="subjects" class="max-w-5xl mx-auto grid md:grid-cols-2 gap-6 mt-12">
+  <!-- 100 Level First Semester -->
+  <a href="practice-cbt.html?subject=MTH101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-calculator"></i> MTH101
+  </a>
+  <a href="practice-cbt.html?subject=PHY101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-atom"></i> PHY101
+  </a>
+  <a href="practice-cbt.html?subject=BIO101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-dna"></i> BIO101
+  </a>
+  <a href="practice-cbt.html?subject=CHM101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-flask"></i> CHM101
+  </a>
+  <a href="practice-cbt.html?subject=ENT101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-lightbulb"></i> ENT101
+  </a>
+  <a href="practice-cbt.html?subject=GST101" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST101
+  </a>
+  <a href="practice-cbt.html?subject=GST103" data-level="100" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST103
+  </a>
+
+  <!-- 100 Level Second Semester -->
+  <a href="practice-cbt.html?subject=MTH102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-calculator"></i> MTH102
+  </a>
+  <a href="practice-cbt.html?subject=PHY102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-atom"></i> PHY102
+  </a>
+  <a href="practice-cbt.html?subject=BIO102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-dna"></i> BIO102
+  </a>
+  <a href="practice-cbt.html?subject=CHM102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-flask"></i> CHM102
+  </a>
+  <a href="practice-cbt.html?subject=ENT102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-lightbulb"></i> ENT102
+  </a>
+  <a href="practice-cbt.html?subject=GST102" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST102
+  </a>
+  <a href="practice-cbt.html?subject=GST106" data-level="100" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST106
+  </a>
+
+  <!-- 200 Level First Semester -->
+  <a href="practice-cbt.html?subject=MTH201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-calculator"></i> MTH201
+  </a>
+  <a href="practice-cbt.html?subject=PHY201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-atom"></i> PHY201
+  </a>
+  <a href="practice-cbt.html?subject=BIO201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-dna"></i> BIO201
+  </a>
+  <a href="practice-cbt.html?subject=CHM201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-flask"></i> CHM201
+  </a>
+  <a href="practice-cbt.html?subject=ENT201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-lightbulb"></i> ENT201
+  </a>
+  <a href="practice-cbt.html?subject=GST201" data-level="200" data-semester="1" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST201
+  </a>
+
+  <!-- 200 Level Second Semester -->
+  <a href="practice-cbt.html?subject=MTH202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-calculator"></i> MTH202
+  </a>
+  <a href="practice-cbt.html?subject=PHY202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-atom"></i> PHY202
+  </a>
+  <a href="practice-cbt.html?subject=BIO202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-dna"></i> BIO202
+  </a>
+  <a href="practice-cbt.html?subject=CHM202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-flask"></i> CHM202
+  </a>
+  <a href="practice-cbt.html?subject=ENT202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-lightbulb"></i> ENT202
+  </a>
+  <a href="practice-cbt.html?subject=GST202" data-level="200" data-semester="2" class="subject-btn hidden bg-green-600 dark:bg-green-400 p-4 rounded-xl flex gap-4 items-center font-bold">
+    <i class="fas fa-book"></i> GST202
+  </a>
+</div>
+
+<script>
+// Protect Page
+const email = localStorage.getItem("loggedInUser");
+if(!email){ window.location.href="../index.html"; }
+const userData = JSON.parse(localStorage.getItem(email));
+if(userData){
+  document.getElementById("userName").textContent = userData.fullName.toUpperCase();
+}
+
+// Light/Dark Toggle
+const toggleBtn = document.getElementById("toggleTheme");
+toggleBtn.addEventListener("click", ()=>{
+  document.documentElement.classList.toggle("dark");
+});
+
+// Show Subjects
+const subjects = document.querySelectorAll("#subjects .subject-btn");
+const levelSelect = document.getElementById("level");
+const semesterSelect = document.getElementById("semester");
+
+function showSubjects() {
+  const level = levelSelect.value;
+  const semester = semesterSelect.value;
+
+  subjects.forEach(sub => sub.classList.add("hidden")); // hide all first
+
+  if (!level || !semester) return;
+
+  subjects.forEach(sub => {
+    if(sub.dataset.level === level && sub.dataset.semester === semester){
+      sub.classList.remove("hidden");
+    }
+  });
+}
+
+levelSelect.addEventListener("change", showSubjects);
+semesterSelect.addEventListener("change", showSubjects);
+</script>
+
+</body>
+</html>

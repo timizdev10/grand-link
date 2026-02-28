@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GST103 ICT CBT — 100 Questions (20 mins)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .ball { width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:600; cursor:pointer; user-select:none; }
+    .option-btn { min-height:48px; }
+    .answered { background: linear-gradient(90deg,#10b981,#34d399); color:white; }
+    .unanswered { background: linear-gradient(90deg,#ef4444,#f97316); color:white; }
+    .code-box { letter-spacing: 0.12em; font-weight:700; font-family:monospace; }
+    .explain { background:#f8fafc; border-left:4px solid #60a5fa; padding:12px; border-radius:6px; }
+    .disabled { opacity:0.6; pointer-events:none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-extrabold text-slate-900">GST103 ICT CBT — 100 Questions</h1>
+      <p class="text-slate-600 mt-1">Topics: Library systems, computer basics, databases, information literacy, web, productivity tools, cybersecurity • 20 minutes</p>
+    </header>
+
+    <section id="preExam" class="bg-white p-4 rounded-lg shadow mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="genCodeBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Generate Code</button>
+          <div id="codeDisplay" class="code-box text-lg text-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-slate-500">Time limit:</div>
+          <div id="timer" class="text-xl font-semibold text-rose-600">20:00</div>
+          <button id="startBtn" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700">Start Exam</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Generate a code then start. Each attempt is shuffled using the code and timestamp so different users get different papers.</p>
+    </section>
+
+    <section id="examArea" class="hidden">
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="md:col-span-3 bg-white p-5 rounded-lg shadow">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Question <span id="qIndex">1</span> / 100</div>
+              <h2 id="questionText" class="text-xl font-semibold mt-2">Loading question...</h2>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Remaining</div>
+              <div id="timerTop" class="text-2xl font-bold text-rose-600">20:00</div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3" id="optionsContainer"></div>
+
+          <div class="flex items-center justify-between mt-6">
+            <div class="flex gap-3">
+              <button id="prevBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Previous</button>
+              <button id="nextBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300">Next</button>
+            </div>
+            <div class="flex gap-3">
+              <button id="clearBtn" class="px-3 py-2 bg-yellow-100 text-yellow-800 rounded">Clear</button>
+              <button id="submitBtn" class="px-4 py-2 bg-rose-600 text-white rounded hover:bg-rose-700">Submit Exam</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white p-5 rounded-lg shadow">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm text-slate-500">Progress</div>
+              <div id="progressText" class="text-lg font-semibold">0 / 100 answered</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Score preview</div>
+              <div id="scorePreview" class="text-xl font-bold text-slate-700">0%</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2 max-h-[420px] overflow-auto p-1" id="ballsGrid"></div>
+
+          <div class="mt-4 text-xs text-slate-500">Click a ball to jump to that question. Red = unanswered; Green = answered.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultsArea" class="hidden mt-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold" id="finalScoreText">You scored 0 / 100</h2>
+            <div id="gradeText" class="text-slate-600 mt-1">Grade: F</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-slate-500">Percentage</div>
+            <div id="percentText" class="text-4xl font-extrabold text-emerald-600">0%</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="showOverviewBtn" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Show Overview</button>
+          <button id="reviewAllBtn" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 ml-3">Review All Questions</button>
+        </div>
+
+        <div id="overviewBox" class="mt-6 hidden">
+          <div class="explain">
+            <h3 class="font-semibold text-lg">Overview</h3>
+            <p id="overviewText" class="mt-2 text-slate-700"></p>
+          </div>
+
+          <div class="mt-4">
+            <button id="boostBtn" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 hidden">Boost Confidence</button>
+            <div id="boostMsg" class="mt-3 text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="corrections" class="mt-6 grid gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // ===== GST103 question bank (exactly 100 unique items) =====
+    const bank = [
+      { q: "What is the primary purpose of a library catalog (OPAC)?", options:["Store books physically","Provide searchable records of library items","Repair books","Sell textbooks"], answer:1, explanation:"OPAC (Online Public Access Catalog) provides searchable records for library holdings." },
+      { q: "Which classification system is commonly used in many libraries worldwide?", options:["ASCII","Dewey Decimal Classification","HTTP","SQL"], answer:1, explanation:"Dewey Decimal Classification organizes library materials by subject." },
+      { q: "What does ISBN stand for?", options:["International Standard Book Number","Internet Standard Book Name","Internal Serial Book Number","International Serial Book Name"], answer:0, explanation:"ISBN uniquely identifies books and editions." },
+      { q: "Which identifier is used for serial publications like journals?", options:["ISBN","ISSN","DOI","URL"], answer:1, explanation:"ISSN (International Standard Serial Number) identifies serials and periodicals." },
+      { q: "What is a DOI used for?", options:["Identifying datasets and publications persistently","Measuring download speed","Encrypting files","Managing library loans"], answer:0, explanation:"DOI provides a persistent identifier for digital publications and datasets." },
+      { q: "Which of these is an example of an e-resource?", options:["Printed book","E-journal","Chalkboard","Microfilm reader"], answer:1, explanation:"E-journals are electronic resources accessible online." },
+      { q: "What is metadata in the context of library resources?", options:["Data about data (e.g., author, title, date)","The content of a book","A type of database","A search engine"], answer:0, explanation:"Metadata describes resources and helps discovery (author, title, subject, etc.)." },
+      { q: "Which search operator narrows results by combining terms with AND?", options:["OR","NOT","AND","NEAR"], answer:2, explanation:"AND requires both terms to appear, narrowing results." },
+      { q: "Which operator broadens search results by including either term?", options:["AND","OR","NOT","XOR"], answer:1, explanation:"OR returns results containing any of the terms, broadening the search." },
+      { q: "What is information literacy?", options:["Ability to use a library card","Ability to find, evaluate, and use information effectively","Typing speed","Printing documents"], answer:1, explanation:"Information literacy covers locating, evaluating, and using information responsibly." },
+
+      { q: "Which is a reliable way to evaluate a web source?", options:["Check author credentials and publication date","Trust the first result always","Use only social media posts","Ignore citations"], answer:0, explanation:"Evaluating author credentials, date, and citations helps judge reliability." },
+      { q: "What is plagiarism?", options:["Original writing","Using someone else's work without credit","A citation style","A search technique"], answer:1, explanation:"Plagiarism is presenting others' work as your own without proper attribution." },
+      { q: "Which citation style is commonly used in humanities?", options:["APA","MLA","IEEE","Vancouver"], answer:1, explanation:"MLA is often used in humanities for citations." },
+      { q: "Which citation style is commonly used in social sciences?", options:["MLA","Chicago","APA","Harvard"], answer:2, explanation:"APA is widely used in social sciences." },
+      { q: "What is a reference manager (e.g., Zotero, Mendeley) used for?", options:["Designing slides","Managing and formatting citations and bibliographies","Editing images","Writing code"], answer:1, explanation:"Reference managers store references and format citations automatically." },
+      { q: "Which file format is best for preserving document layout across platforms?", options:["TXT","DOCX","PDF","CSV"], answer:2, explanation:"PDF preserves layout and is widely used for sharing documents." },
+      { q: "What does 'open access' mean for scholarly articles?", options:["Free to read and reuse under certain conditions","Only available in libraries","Requires subscription","Only abstracts are free"], answer:0, explanation:"Open access articles are freely available online, often with reuse terms." },
+      { q: "Which is a primary source in research?", options:["A textbook summary","Original research data or eyewitness account","A blog post","A review article"], answer:1, explanation:"Primary sources are original materials or data from the time of study." },
+      { q: "Which is a secondary source?", options:["Original dataset","Research article reviewing multiple studies","Raw interview transcript","Lab notebook"], answer:1, explanation:"Secondary sources analyze or summarize primary sources." },
+      { q: "What is a Boolean search?", options:["A search using true/false only","A search using operators like AND, OR, NOT","A search in libraries only","A search without keywords"], answer:1, explanation:"Boolean searches use operators to combine or exclude terms." },
+
+      { q: "Which device is considered primary storage for a computer?", options:["Hard disk drive (HDD)","Random Access Memory (RAM)","Printer","Monitor"], answer:1, explanation:"RAM is primary (volatile) memory used for active processes." },
+      { q: "Which device provides long-term non-volatile storage?", options:["RAM","SSD/HDD","CPU","GPU"], answer:1, explanation:"SSD or HDD stores data persistently when power is off." },
+      { q: "What does CPU stand for?", options:["Central Processing Unit","Computer Processing Unit","Central Program Unit","Control Processing Unit"], answer:0, explanation:"CPU executes instructions and performs calculations." },
+      { q: "Which software manages hardware and provides services to applications?", options:["Application software","Operating system","Antivirus only","Firmware"], answer:1, explanation:"Operating systems manage hardware and provide a platform for applications." },
+      { q: "Which is an example of application software?", options:["Windows OS kernel","Microsoft Word","BIOS","Device driver"], answer:1, explanation:"Microsoft Word is application software for document creation." },
+      { q: "What is a file extension?", options:["Part of a filename indicating file type (e.g., .docx)","A security feature","A network protocol","A printer setting"], answer:0, explanation:"File extensions indicate the file format and associated applications." },
+      { q: "Which is a common spreadsheet file extension?", options:[".pptx",".xlsx",".mp3",".jpg"], answer:1, explanation:".xlsx is used by Excel and other spreadsheet programs." },
+      { q: "Which is a common presentation file extension?", options:[".pptx",".pdf",".txt",".csv"], answer:0, explanation:".pptx is the PowerPoint presentation format." },
+      { q: "What is cloud storage?", options:["Local hard drive only","Remote storage accessible via the internet","A type of RAM","A printer feature"], answer:1, explanation:"Cloud storage stores files on remote servers accessible online." },
+      { q: "Which is a benefit of cloud storage?", options:["No internet needed","Automatic backups and remote access","Slower access always","No security"], answer:1, explanation:"Cloud services offer backups, syncing, and remote access." },
+
+      { q: "What is a database?", options:["A collection of organized data stored for retrieval","A word processor","A web browser","An operating system"], answer:0, explanation:"Databases store structured data for efficient retrieval and management." },
+      { q: "Which language is commonly used to query relational databases?", options:["HTML","CSS","SQL","JSON"], answer:2, explanation:"SQL (Structured Query Language) is used to query relational databases." },
+      { q: "What does 'table' represent in a relational database?", options:["A spreadsheet only","A collection of related records (rows) and fields (columns)","A chart","A programming function"], answer:1, explanation:"Tables store records with fields representing attributes." },
+      { q: "What is a primary key in a database table?", options:["A field that uniquely identifies each record","A password","A foreign language key","A backup file"], answer:0, explanation:"Primary keys uniquely identify rows in a table." },
+      { q: "What is a foreign key used for?", options:["Encrypting data","Linking records between tables","Formatting text","Printing reports"], answer:1, explanation:"Foreign keys create relationships by referencing primary keys in other tables." },
+      { q: "What is normalization in databases?", options:["Making data redundant","Organizing data to reduce redundancy and improve integrity","Encrypting tables","Backing up data"], answer:1, explanation:"Normalization structures tables to minimize redundancy and anomalies." },
+      { q: "Which normal form eliminates repeating groups?", options:["1NF (First Normal Form)","2NF","3NF","BCNF"], answer:0, explanation:"1NF requires atomic values and no repeating groups." },
+      { q: "What is an ER diagram used for?", options:["Designing database structure showing entities and relationships","Writing SQL queries","Formatting documents","Designing web pages"], answer:0, explanation:"ER diagrams model entities, attributes, and relationships for database design." },
+      { q: "Which SQL statement retrieves data from a table?", options:["INSERT","UPDATE","SELECT","DELETE"], answer:2, explanation:"SELECT queries retrieve data from database tables." },
+      { q: "Which SQL clause filters rows returned by a SELECT query?", options:["ORDER BY","GROUP BY","WHERE","HAVING"], answer:2, explanation:"WHERE filters rows based on conditions." },
+
+      { q: "Which is a basic HTML element for a hyperlink?", options:["<img>","<a>","<div>","<p>"], answer:1, explanation:"<a href='...'> creates hyperlinks in HTML." },
+      { q: "What does URL stand for?", options:["Universal Resource Locator","Uniform Resource Locator","Universal Reference Link","Uniform Reference Link"], answer:1, explanation:"URL specifies the address of a web resource." },
+      { q: "Which protocol secures data in transit on the web?", options:["HTTP","FTP","SMTP","HTTPS"], answer:3, explanation:"HTTPS encrypts web traffic using TLS/SSL." },
+      { q: "What is a web browser?", options:["A program to view web pages (e.g., Chrome, Firefox)","A database","A programming language","A printer driver"], answer:0, explanation:"Browsers render web pages and handle web protocols." },
+      { q: "What is a cookie in web context?", options:["A small file stored by websites to remember state","A virus","A programming language","A database table"], answer:0, explanation:"Cookies store small pieces of data for session management and preferences." },
+      { q: "Which is a search engine?", options:["Chrome","Google","HTML","CSS"], answer:1, explanation:"Google is a search engine that indexes web content." },
+      { q: "Which is a good search strategy for academic research?", options:["Use specific keywords, Boolean operators, and filters","Type long sentences only","Use only social media","Avoid advanced search"], answer:0, explanation:"Combining keywords with operators and filters improves search precision." },
+      { q: "What is an RSS feed used for?", options:["Streaming video only","Delivering regularly updated content like news","Encrypting email","Designing web pages"], answer:1, explanation:"RSS syndicates updates from websites for easy consumption." },
+      { q: "Which is a common web file format for images?", options:[".docx",".xlsx",".jpg",".pptx"], answer:2, explanation:".jpg is a widely used image format for the web." },
+      { q: "What is HTML used for?", options:["Styling pages","Structuring web content","Programming databases","Encrypting files"], answer:1, explanation:"HTML defines the structure and content of web pages." },
+
+      { q: "Which is a basic networking device that forwards packets between networks?", options:["Switch","Router","Printer","Monitor"], answer:1, explanation:"Routers forward packets between different networks." },
+      { q: "Which device connects multiple devices within the same network segment?", options:["Router","Switch","Modem","Firewall"], answer:1, explanation:"Switches connect devices on the same local network and forward frames." },
+      { q: "What does IP address identify?", options:["A user name","A device on a network","A file type","A printer model"], answer:1, explanation:"IP addresses uniquely identify devices on a network." },
+      { q: "Which protocol is used to send email between servers?", options:["HTTP","SMTP","FTP","DNS"], answer:1, explanation:"SMTP is used for sending email between mail servers." },
+      { q: "What does DNS do?", options:["Translate domain names to IP addresses","Encrypt web traffic","Store files","Manage databases"], answer:0, explanation:"DNS resolves human-readable domain names to IP addresses." },
+      { q: "What is a firewall used for?", options:["Speeding up CPU","Filtering network traffic for security","Printing documents","Designing websites"], answer:1, explanation:"Firewalls control incoming and outgoing network traffic based on rules." },
+      { q: "Which is a private network addressing range?", options:["8.8.8.8","192.168.x.x","1.1.1.1","255.255.255.255"], answer:1, explanation:"192.168.x.x is commonly used for private local networks." },
+      { q: "What is bandwidth in networking?", options:["Amount of data that can be transmitted per unit time","Number of devices connected","Type of cable","IP address"], answer:0, explanation:"Bandwidth measures data transfer capacity, e.g., Mbps." },
+      { q: "Which is a common wireless security protocol?", options:["WEP","WPA2/WPA3","FTP","HTTP"], answer:1, explanation:"WPA2 and WPA3 provide stronger wireless encryption than WEP." },
+      { q: "What is VPN used for?", options:["Local printing","Secure remote access by encrypting traffic","Faster downloads only","Replacing antivirus"], answer:1, explanation:"VPNs create encrypted tunnels for secure remote network access." },
+
+      { q: "Which is a basic principle of cybersecurity?", options:["Use weak passwords","Keep software updated","Share passwords","Disable firewalls"], answer:1, explanation:"Regular updates patch vulnerabilities and improve security." },
+      { q: "What is phishing?", options:["A fishing technique","Fraudulent attempts to obtain sensitive information via email or sites","A database query","A file format"], answer:1, explanation:"Phishing tricks users into revealing credentials or personal data." },
+      { q: "Which practice improves password security?", options:["Use 'password' as password","Use unique, complex passwords and a password manager","Share passwords with colleagues","Write passwords on sticky notes"], answer:1, explanation:"Strong, unique passwords and managers reduce risk of compromise." },
+      { q: "What is two-factor authentication (2FA)?", options:["Two passwords only","An extra verification step beyond password (e.g., code)","A type of firewall","A database backup method"], answer:1, explanation:"2FA adds a second verification factor to improve account security." },
+      { q: "Which is malware designed to demand payment to restore access?", options:["Virus","Worm","Ransomware","Adware"], answer:2, explanation:"Ransomware encrypts files and demands payment for decryption." },
+      { q: "What is encryption used for?", options:["Compressing files","Protecting data by transforming it into unreadable form without a key","Deleting files","Formatting disks"], answer:1, explanation:"Encryption secures data confidentiality by encoding it." },
+      { q: "Which is a safe practice when using public Wi‑Fi?", options:["Access banking without VPN","Use VPN and avoid sensitive transactions","Disable updates","Share passwords"], answer:1, explanation:"Using a VPN and avoiding sensitive tasks reduces risk on public Wi‑Fi." },
+      { q: "What is social engineering in security context?", options:["Engineering social events","Manipulating people to reveal confidential information","A programming language","A network protocol"], answer:1, explanation:"Social engineering exploits human trust to obtain sensitive data." },
+      { q: "Which is a sign of a secure website for transactions?", options:["URL starts with http://","Padlock icon and https://","No contact info","Pop-up ads"], answer:1, explanation:"HTTPS and a padlock indicate encrypted connections for secure transactions." },
+      { q: "What is a backup strategy?", options:["Never copy files","Regularly copy important data to separate storage (local/cloud)","Delete old files only","Share files publicly"], answer:1, explanation:"Backups protect against data loss by storing copies in separate locations." },
+
+      { q: "Which is a common spreadsheet use in ICT for GST students?", options:["Writing essays only","Data organization, calculations, and charts","Designing websites","Video editing"], answer:1, explanation:"Spreadsheets handle data, formulas, and visualizations." },
+      { q: "Which function calculates the average of a range in spreadsheets?", options:["SUM()","AVERAGE()","COUNT()","MAX()"], answer:1, explanation:"AVERAGE() computes the mean of numeric values in a range." },
+      { q: "Which chart type is best for showing parts of a whole?", options:["Line chart","Pie chart","Scatter plot","Histogram"], answer:1, explanation:"Pie charts display proportional parts of a whole." },
+      { q: "Which is a good practice when preparing slides for a presentation?", options:["Lots of dense text","Clear headings, bullet points, and visuals","Tiny fonts and many colors","Reading slides verbatim"], answer:1, explanation:"Clear slides with visuals support audience understanding." },
+      { q: "What is the purpose of version control (e.g., Git) in projects?", options:["Track changes and collaborate on files","Encrypt files","Design slides","Manage printers"], answer:0, explanation:"Version control records changes and supports collaboration." },
+      { q: "Which is a basic HTML tag for a paragraph?", options:["<p>","<h1>","<img>","<a>"], answer:0, explanation:"<p> defines a paragraph in HTML." },
+      { q: "Which is a common vector for malware distribution?", options:["Email attachments and malicious links","Official app stores only","Printed flyers","Library catalogs"], answer:0, explanation:"Malicious attachments and links are common malware vectors." },
+      { q: "Which is a benefit of digital literacy for students?", options:["Inability to use tools","Improved research, communication, and critical evaluation skills","Less access to information","More plagiarism"], answer:1, explanation:"Digital literacy enhances research, communication, and evaluation abilities." },
+      { q: "Which is a basic step in conducting online research?", options:["Use only one website","Define keywords, use databases, evaluate sources","Avoid citations","Copy and paste"], answer:1, explanation:"Effective research starts with keywords, database searches, and source evaluation." },
+      { q: "Which is a scholarly database for academic articles?", options:["Wikipedia","Google Scholar","Instagram","YouTube"], answer:1, explanation:"Google Scholar indexes scholarly literature across disciplines." },
+
+      { q: "Which is a feature of a library's interlibrary loan service?", options:["Borrowing items from other libraries","Printing only","Selling books","Repairing books"], answer:0, explanation:"Interlibrary loan allows borrowing items from partner libraries." },
+      { q: "What is cataloguing in library science?", options:["Arranging books on shelves randomly","Creating bibliographic records describing items","Deleting old books","Printing labels only"], answer:1, explanation:"Cataloguing produces records with metadata for discovery and management." },
+      { q: "Which is a common database model?", options:["Relational, NoSQL (document/key-value), graph","Only spreadsheets","Only text files","Only images"], answer:0, explanation:"Relational and NoSQL models are common for different use cases." },
+      { q: "Which is an example of NoSQL database type?", options:["Relational table","Document store (e.g., MongoDB)","CSV file only","Spreadsheet"], answer:1, explanation:"Document stores are a NoSQL type for flexible, schema-less data." },
+      { q: "Which is a benefit of using library databases over general web search?", options:["Curated, peer-reviewed content and advanced filters","Fewer results","No citations","Slower access"], answer:0, explanation:"Library databases provide curated scholarly content and advanced search features." },
+      { q: "What is a subject heading in library catalogs?", options:["A random tag","Controlled vocabulary term used to index topics","A file format","A printer setting"], answer:1, explanation:"Subject headings are standardized terms used to index and retrieve items." },
+      { q: "Which is an example of controlled vocabulary?", options:["Free tags only","Library of Congress Subject Headings (LCSH)","Random keywords","Usernames"], answer:1, explanation:"LCSH is a controlled vocabulary for consistent subject indexing." },
+      { q: "Which is a common way to access e-journals through a university?", options:["Open web only","Library portal or database subscriptions","Social media","Public kiosks only"], answer:1, explanation:"University libraries provide portal access to subscription e-journals." },
+      { q: "Which is a benefit of using Boolean NOT in searches?", options:["Include more results","Exclude unwanted terms","Sort results alphabetically","Translate languages"], answer:1, explanation:"NOT excludes terms to refine search results." },
+      { q: "Which is a common output format for bibliographies from reference managers?", options:[".exe",".bib,.ris,.xml",".mp3",".jpg"], answer:1, explanation:"Reference managers export bibliographies in formats like .bib or .ris." },
+
+      { q: "Which is a basic principle of user privacy online?", options:["Share passwords publicly","Limit personal data sharing and use privacy settings","Disable updates","Use same password everywhere"], answer:1, explanation:"Protecting privacy involves limiting data sharing and using privacy controls." },
+      { q: "Which is a common open license for sharing creative works?", options:["All rights reserved only","Creative Commons (e.g., CC BY)","No license","Proprietary only"], answer:1, explanation:"Creative Commons licenses allow creators to specify reuse permissions." },
+      { q: "Which is a common way to cite a website in academic work?", options:["No citation","Author, title, site, date, URL","Only URL without details","Only screenshot"], answer:1, explanation:"Citations include author, title, date, and URL for web sources." },
+      { q: "Which is a recommended way to store research data securely?", options:["Store only on desktop","Use encrypted storage and backups","Share publicly without control","Use unprotected USB only"], answer:1, explanation:"Encrypted storage and backups protect research data confidentiality and integrity." },
+      { q: "Which is a common ethical issue in ICT use?", options:["Respecting privacy and avoiding plagiarism","Using only one browser","Printing too much","Using long passwords"], answer:0, explanation:"Ethical ICT use includes privacy respect and academic honesty." },
+      { q: "Which is a basic step in troubleshooting a computer problem?", options:["Panic immediately","Restart the device and check connections","Delete system files","Ignore updates"], answer:1, explanation:"Restarting and checking connections often resolve common issues." },
+      { q: "Which is a common digital format for datasets?", options:[".csv",".docx",".pptx",".jpg"], answer:0, explanation:".csv is widely used for tabular datasets and analysis." },
+      { q: "Which is a common tool for simple data visualization?", options:["Spreadsheet charts (Excel/Sheets)","Word processor only","Antivirus","Printer"], answer:0, explanation:"Spreadsheets provide built-in charting for basic visualizations." },
+      { q: "Which is a good practice when sharing research online?", options:["Share raw data without documentation","Provide metadata and documentation with datasets","Never share anything","Only share images"], answer:1, explanation:"Metadata and documentation make shared data usable and reproducible." },
+      { q: "Which is a common way to find scholarly books and chapters?", options:["Library catalog and academic databases","Social media only","Search engine images","Online shopping sites"], answer:0, explanation:"Library catalogs and databases index books and chapters for academic use." },
+
+      { q: "Which is a common accessibility feature for digital content?", options:["No captions","Captions for videos and alt text for images","Only small fonts","No keyboard navigation"], answer:1, explanation:"Captions and alt text improve accessibility for diverse users." },
+      { q: "Which is a basic HTML attribute for images to support accessibility?", options:["src only","alt (alternative text)","style only","href"], answer:1, explanation:"alt provides descriptive text for images used by screen readers." },
+      { q: "Which is a common reason to use a library's subject guide?", options:["Find curated resources and recommended readings on a topic","Buy textbooks","Print flyers","Play games"], answer:0, explanation:"Subject guides point to curated resources and key literature." },
+      { q: "Which is a common feature of institutional repositories?", options:["Store and provide access to an institution's research outputs","Sell books","Host social media","Manage payroll"], answer:0, explanation:"Repositories preserve and provide access to institutional research outputs." },
+      { q: "Which is a common benefit of using DOIs in citations?", options:["They change frequently","They provide persistent links to digital objects","They are only for books","They are optional for all citations"], answer:1, explanation:"DOIs provide stable, persistent links to digital publications." },
+      { q: "Which is a common way to limit search results to scholarly articles in Google Scholar?", options:["Use advanced search filters and 'site:.edu' or date ranges","Use image search","Search only social media","Use only one keyword"], answer:0, explanation:"Filters and domain restrictions help focus on scholarly content." },
+      { q: "Which is a common library service to help with research methods?", options:["Research consultations with librarians","Only book lending","Only printing","Only photocopying"], answer:0, explanation:"Librarians provide consultations on research strategies and resources." },
+      { q: "Which is a common way to cite a dataset?", options:["No citation needed","Author, year, title, repository, DOI or URL","Only mention in text","Only include in appendix"], answer:1, explanation:"Datasets should be cited with metadata and persistent identifiers." },
+      { q: "Which is a common advantage of digital journals over print?", options:["No searchability","Searchable text and faster access","Heavier to carry","No indexing"], answer:1, explanation:"Digital journals are searchable and often provide quicker access." },
+      { q: "Which is a recommended way to evaluate a blog as a source?", options:["Check author expertise, references, and date","Assume all blogs are scholarly","Use without question","Ignore author"], answer:0, explanation:"Assessing author credentials and references helps evaluate blog reliability." }
+    ];
+
+    // Ensure bank has exactly 100 items; if not, create variants to reach 100
+    if (bank.length !== 100) {
+      const base = bank.slice();
+      let i = 0;
+      while (base.length < 100) {
+        const item = JSON.parse(JSON.stringify(bank[i % bank.length]));
+        item.q = item.q + " (variant " + (Math.floor(i / bank.length) + 1) + ")";
+        base.push(item);
+        i++;
+      }
+      // replace bank content
+      while (bank.length) bank.pop();
+      base.forEach(x => bank.push(x));
+    }
+
+    // session questions will be a shuffled deep copy of bank per attempt
+    let questions = [];
+
+    // App state
+    let currentIndex = 0;
+    let answers = []; // will be sized after questions assigned
+    let timerSeconds = 20 * 60; // 20 minutes
+    let timerInterval = null;
+    let examStarted = false;
+
+    // DOM refs
+    const genCodeBtn = document.getElementById('genCodeBtn');
+    const codeDisplay = document.getElementById('codeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const preExam = document.getElementById('preExam');
+    const examArea = document.getElementById('examArea');
+    const qIndexEl = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ballsGrid = document.getElementById('ballsGrid');
+    const progressText = document.getElementById('progressText');
+    const scorePreview = document.getElementById('scorePreview');
+    const timerTop = document.getElementById('timerTop');
+    const timerEl = document.getElementById('timer');
+    const resultsArea = document.getElementById('resultsArea');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const percentText = document.getElementById('percentText');
+    const gradeText = document.getElementById('gradeText');
+    const showOverviewBtn = document.getElementById('showOverviewBtn');
+    const overviewBox = document.getElementById('overviewBox');
+    const overviewText = document.getElementById('overviewText');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostMsg = document.getElementById('boostMsg');
+    const reviewAllBtn = document.getElementById('reviewAllBtn');
+    const corrections = document.getElementById('corrections');
+
+    // ===== Seeded RNG and shuffle helpers =====
+    function mulberry32(seed) {
+      return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, randomFn) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function prepareExamWithSeed(seedString) {
+      // derive numeric seed from string
+      let seed = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        seed = (seed * 31 + seedString.charCodeAt(i)) >>> 0;
+      }
+      const rand = mulberry32(seed);
+
+      // deep copy bank
+      const qCopy = JSON.parse(JSON.stringify(bank));
+
+      // shuffle questions
+      shuffleArray(qCopy, rand);
+
+      // shuffle options for each question and update answer index
+      qCopy.forEach(q => {
+        const pairs = q.options.map((opt, idx) => ({ opt, idx }));
+        shuffleArray(pairs, rand);
+        const newAnswerIndex = pairs.findIndex(p => p.idx === q.answer);
+        q.options = pairs.map(p => p.opt);
+        q.answer = newAnswerIndex;
+      });
+
+      return qCopy;
+    }
+
+    // ===== UI rendering and logic =====
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i=0;i<10;i++){
+        code += chars[Math.floor(Math.random()*chars.length)];
+        if ((i+1)%5===0 && i!==9) code += '-';
+      }
+      return code;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function renderBalls() {
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const div = document.createElement('div');
+        div.className = 'ball ' + (answers[i]===null ? 'unanswered' : 'answered');
+        div.textContent = i+1;
+        div.title = `Question ${i+1}`;
+        div.addEventListener('click', ()=> { goToQuestion(i); });
+        ballsGrid.appendChild(div);
+      }
+    }
+
+    function updateProgress() {
+      const answeredCount = answers.filter(a=>a!==null).length;
+      progressText.textContent = `${answeredCount} / ${questions.length} answered`;
+      const pct = Math.round((answeredCount/questions.length)*100);
+      scorePreview.textContent = `${pct}%`;
+      renderBalls();
+    }
+
+    function renderQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      qIndexEl.textContent = index+1;
+      questionText.textContent = q.q;
+      optionsContainer.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded border option-btn bg-white hover:bg-slate-50';
+        btn.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold ${answers[index]===i ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${String.fromCharCode(65+i)}</div><div>${opt}</div></div>`;
+        btn.addEventListener('click', ()=> {
+          answers[index] = i;
+          renderQuestion(index);
+          updateProgress();
+        });
+        optionsContainer.appendChild(btn);
+      });
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===questions.length-1;
+      timerTop.textContent = formatTime(timerSeconds);
+    }
+
+    function goToQuestion(i) {
+      renderQuestion(i);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function startTimer() {
+      timerEl.textContent = formatTime(timerSeconds);
+      timerTop.textContent = formatTime(timerSeconds);
+      timerInterval = setInterval(()=> {
+        timerSeconds--;
+        timerEl.textContent = formatTime(timerSeconds);
+        timerTop.textContent = formatTime(timerSeconds);
+        if (timerSeconds<=0) {
+          clearInterval(timerInterval);
+          autoSubmit();
+        }
+      },1000);
+    }
+
+    function autoSubmit() {
+      if (!examStarted) return;
+      submitExam();
+    }
+
+    function gradeExam() {
+      let score = 0;
+      for (let i=0;i<questions.length;i++){
+        if (answers[i] === questions[i].answer) score++;
+      }
+      return score;
+    }
+
+    function submitExam() {
+      clearInterval(timerInterval);
+      examStarted = false;
+      examArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+      const score = gradeExam();
+      finalScoreText.textContent = `You scored ${score} / ${questions.length}`;
+      const pct = Math.round((score/questions.length)*100);
+      percentText.textContent = `${pct}%`;
+      let grade = 'F', color='text-rose-600';
+      if (pct>=70) { grade='A'; color='text-emerald-600'; }
+      else if (pct>=60) { grade='B'; color='text-emerald-500'; }
+      else if (pct>=50) { grade='C'; color='text-amber-500'; }
+      else if (pct>=40) { grade='D'; color='text-amber-600'; }
+      else { grade='F'; color='text-rose-600'; }
+      gradeText.innerHTML = `Grade: <span class="${color} font-semibold">${grade}</span>`;
+
+      corrections.innerHTML = '';
+      for (let i=0;i<questions.length;i++){
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow';
+        const qh = document.createElement('h3');
+        qh.className = 'font-semibold';
+        qh.textContent = `Q${i+1}. ${questions[i].q}`;
+        const userAns = answers[i]===null ? 'No answer' : `${String.fromCharCode(65+answers[i])}. ${questions[i].options[answers[i]]}`;
+        const correctAns = `${String.fromCharCode(65+questions[i].answer)}. ${questions[i].options[questions[i].answer]}`;
+        const ua = document.createElement('p');
+        ua.innerHTML = `<strong>Your answer:</strong> ${userAns}`;
+        const ca = document.createElement('p');
+        ca.innerHTML = `<strong>Correct answer:</strong> ${correctAns}`;
+        const ex = document.createElement('div');
+        ex.className = 'mt-2 explain';
+        ex.innerHTML = `<strong>Explanation</strong><p class="mt-1 text-sm text-slate-700">${questions[i].explanation}</p>`;
+        card.appendChild(qh);
+        card.appendChild(ua);
+        card.appendChild(ca);
+        card.appendChild(ex);
+        corrections.appendChild(card);
+      }
+
+      const missed = questions.length - score;
+      let overview = `You answered ${score} questions correctly and missed ${missed}. `;
+      if (pct>=70) overview += "Excellent performance — refine details and practice timed drills for research and digital skills.";
+      else if (pct>=50) overview += "Good foundation. Review missed explanations and practice search strategies, citation, and basic SQL.";
+      else overview += "Focus on fundamentals: information literacy, database basics, cybersecurity, and practical tool use. Short, frequent practice sessions help.";
+      overviewText.textContent = overview;
+      overviewBox.classList.add('hidden');
+      boostBtn.classList.add('hidden');
+      boostMsg.textContent = '';
+    }
+
+    // ===== Event listeners and initialization =====
+    genCodeBtn.addEventListener('click', ()=> {
+      const code = generateCode();
+      codeDisplay.textContent = code;
+      genCodeBtn.classList.add('disabled');
+      setTimeout(()=> genCodeBtn.classList.remove('disabled'), 800);
+    });
+
+    startBtn.addEventListener('click', ()=> {
+      // prepare shuffled session questions using generated code + timestamp
+      const code = codeDisplay.textContent || '';
+      const seedString = code + '|' + Date.now().toString();
+      questions = prepareExamWithSeed(seedString);
+      // initialize answers array
+      answers = new Array(questions.length).fill(null);
+      // reset timer and state
+      timerSeconds = 20 * 60;
+      preExam.classList.add('hidden');
+      examArea.classList.remove('hidden');
+      examStarted = true;
+      renderBalls();
+      updateProgress();
+      renderQuestion(0);
+      startTimer();
+    });
+
+    prevBtn.addEventListener('click', ()=> { if (currentIndex>0) goToQuestion(currentIndex-1); });
+    nextBtn.addEventListener('click', ()=> { if (currentIndex<questions.length-1) goToQuestion(currentIndex+1); });
+    clearBtn.addEventListener('click', ()=> { answers[currentIndex] = null; renderQuestion(currentIndex); updateProgress(); });
+
+    submitBtn.addEventListener('click', ()=> {
+      if (!confirm('Submit exam now? You will not be able to change answers.')) return;
+      submitExam();
+    });
+
+    showOverviewBtn.addEventListener('click', ()=> {
+      overviewBox.classList.toggle('hidden');
+      if (!overviewBox.classList.contains('hidden')) {
+        boostBtn.classList.remove('hidden');
+      }
+    });
+
+    boostBtn.addEventListener('click', ()=> {
+      const score = gradeExam();
+      const pct = Math.round((score/questions.length)*100);
+      let msg = '';
+      if (pct>=70) msg = "You're doing great — keep practicing with mixed tasks and timed drills.";
+      else if (pct>=50) msg = "Solid foundation. Focus on weak topics for 20–30 minutes daily and retake a timed quiz.";
+      else msg = "Start with core skills: skimming/scanning, note-taking, paraphrasing, and basic SQL. Short, frequent sessions help.";
+      boostMsg.textContent = msg;
+      boostBtn.classList.add('disabled');
+    });
+
+    reviewAllBtn.addEventListener('click', ()=> { window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); });
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      timerEl.textContent = formatTime(timerSeconds);
+      // initial placeholder balls (empty) until exam starts
+      ballsGrid.innerHTML = '';
+      for (let i=0;i<100;i++){
+        const div = document.createElement('div');
+        div.className = 'ball unanswered';
+        div.textContent = i+1;
+        ballsGrid.appendChild(div);
+      }
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (examStarted) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>
